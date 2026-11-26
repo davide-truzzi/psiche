@@ -15,6 +15,8 @@ class TextBlocksTest {
     private static final TextRange LINK = new TextRange(4, 21);
     private static final TextRange IMAGE = new TextRange(30, 48);
     private static final List<TextRange> BLOCKS = List.of(LINK, IMAGE);
+    // Prose without line ends, which only a block's own paragraph breaks have.
+    private static final String TEXT = "x".repeat(60);
     // The link's text, "the map", from 5 to 12.
     private static final List<TextLink> LINKS =
             List.of(new TextLink(LINK, new TextRange(5, 12), "the map", "map.md", ""));
@@ -23,38 +25,53 @@ class TextBlocksTest {
     @Test
     void typingInsideABlockIsRefused() {
 
-        assertThat(TextBlocks.edit(BLOCKS, 10, 10)).isEmpty();
-        assertThat(TextBlocks.edit(BLOCKS, 47, 47)).isEmpty();
+        assertThat(TextBlocks.edit(TEXT, BLOCKS, 10, 10)).isEmpty();
+        assertThat(TextBlocks.edit(TEXT, BLOCKS, 47, 47)).isEmpty();
     }
 
     @Test
     void typingRightBeforeOrAfterABlockOrInTheProseGoesAsItIs() {
 
-        assertThat(TextBlocks.edit(BLOCKS, 4, 4)).contains(new TextRange(4, 4));
-        assertThat(TextBlocks.edit(BLOCKS, 21, 21)).contains(new TextRange(21, 21));
-        assertThat(TextBlocks.edit(BLOCKS, 0, 3)).contains(new TextRange(0, 3));
+        assertThat(TextBlocks.edit(TEXT, BLOCKS, 4, 4)).contains(new TextRange(4, 4));
+        assertThat(TextBlocks.edit(TEXT, BLOCKS, 21, 21)).contains(new TextRange(21, 21));
+        assertThat(TextBlocks.edit(TEXT, BLOCKS, 0, 3)).contains(new TextRange(0, 3));
     }
 
     @Test
     void backspaceAfterABlockOrDeleteBeforeOneTakesTheWholeBlock() {
 
-        assertThat(TextBlocks.edit(BLOCKS, 20, 21)).contains(LINK);
-        assertThat(TextBlocks.edit(BLOCKS, 30, 31)).contains(IMAGE);
+        assertThat(TextBlocks.edit(TEXT, BLOCKS, 20, 21)).contains(LINK);
+        assertThat(TextBlocks.edit(TEXT, BLOCKS, 30, 31)).contains(IMAGE);
+    }
+
+    @Test
+    void removingABlockKeepsTheParagraphBreakItStartsOrEndsWithThatTheEditDoesNotReach() {
+
+        String text = "One.\n\n---\n\nTwo.";
+        List<TextRange> sceneBreak = List.of(new TextRange(4, 11));
+
+        // Backspace at the start of Two. and Delete at the end of One. leave One. and Two. a paragraph apart
+        assertThat(TextBlocks.edit(text, sceneBreak, 10, 11)).contains(new TextRange(6, 11));
+        assertThat(TextBlocks.edit(text, sceneBreak, 4, 5)).contains(new TextRange(4, 9));
+        // a selection of the line alone, typed over, leaves both
+        assertThat(TextBlocks.edit(text, sceneBreak, 7, 8)).contains(new TextRange(6, 9));
+        // a selection across it takes it whole
+        assertThat(TextBlocks.edit(text, sceneBreak, 2, 13)).contains(new TextRange(2, 13));
     }
 
     @Test
     void aSelectionOverPartOfABlockWidensToTheWholeOfIt() {
 
-        assertThat(TextBlocks.edit(BLOCKS, 0, 8)).contains(new TextRange(0, 21));
-        assertThat(TextBlocks.edit(BLOCKS, 9, 12)).contains(LINK);
-        assertThat(TextBlocks.edit(BLOCKS, 15, 35)).contains(new TextRange(4, 48));
+        assertThat(TextBlocks.edit(TEXT, BLOCKS, 0, 8)).contains(new TextRange(0, 21));
+        assertThat(TextBlocks.edit(TEXT, BLOCKS, 9, 12)).contains(LINK);
+        assertThat(TextBlocks.edit(TEXT, BLOCKS, 15, 35)).contains(new TextRange(4, 48));
     }
 
     @Test
     void aSelectionOfWholeBlocksGoesAsItIs() {
 
-        assertThat(TextBlocks.edit(BLOCKS, 4, 21)).contains(LINK);
-        assertThat(TextBlocks.edit(BLOCKS, 0, 48)).contains(new TextRange(0, 48));
+        assertThat(TextBlocks.edit(TEXT, BLOCKS, 4, 21)).contains(LINK);
+        assertThat(TextBlocks.edit(TEXT, BLOCKS, 0, 48)).contains(new TextRange(0, 48));
     }
 
     @Test

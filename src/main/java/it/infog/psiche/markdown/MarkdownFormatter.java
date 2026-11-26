@@ -39,7 +39,7 @@ public final class MarkdownFormatter {
      */
     private static final Pattern LINE = Pattern.compile("^( {0,3}(?:>[ \\t]?)*)(#{1,6}(?:[ \\t]+|$)|[-*+][ \\t]+|\\d{1,9}[.)][ \\t]+)?(.*)$");
     // A scene break such as --- or * * *, which a bullet pattern would take for a list item.
-    private static final Pattern SCENE_BREAK = Pattern.compile("^ {0,3}([-*_])(?:[ \\t]*\\1){2,}[ \\t]*$");
+    private static final Pattern SCENE_BREAK = Pattern.compile(BreakLines.SCENE_BREAK_LINE);
 
     private static final String STRIKETHROUGH = "~~";
     private static final String COMMENT_OPEN = "<!--";

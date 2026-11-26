@@ -269,7 +269,8 @@ hand, or written from the editor's right-click menu with these shortcuts (`Cmd` 
 | Bulleted list | `- an item` | `Ctrl+Shift+8` |
 | Numbered list | `1. an item` | `Ctrl+Shift+7` |
 | Quote | `> quoted` | `Ctrl+Shift+Q` |
-| Scene break | `---` on a line of its own | |
+| Scene break | `---` on a line of its own | Insert ▸ Scene break |
+| Blank paragraph | `&nbsp;` on a line of its own: an empty line readers see | Insert ▸ Blank paragraph |
 | Comment | `<!-- a note to yourself -->` | `Ctrl+Shift+C` |
 | Link | `[text](https://…)`, `[text](02-harbour.md#the-storm)` | `Ctrl+K` |
 | Image | `![caption](../media/01-alba/map.png)` on a line of its own | Insert ▸ Image… |
@@ -302,6 +303,13 @@ hand, or written from the editor's right-click menu with these shortcuts (`Cmd` 
     over part of one takes it whole, and Backspace right after one or Delete right before one removes it whole, which
     Undo brings back. They are changed from the right-click menu, **Modify link…** and **Modify image…**, which act
     on the one under the pointer. A link typed by hand becomes a block as soon as its `)` closes it.
+    Scene breaks (`---`, `* * *`…) and blank paragraphs (`&nbsp;`) are blocks too, faded as the Markdown is, whether
+    written from **Insert** or typed by hand. An image line, a scene break and a blank paragraph each take the blank
+    line before and after them into their block, so no Backspace or Delete can join one to the paragraph beside it,
+    or pull a `---` up under a line of text, which would make that line a heading; removing one leaves the paragraphs
+    around it a blank line apart, and a click on one or its blank lines puts the caret straight at its nearer edge.
+    **Insert ▸ Scene break** and **Insert ▸ Blank paragraph** put one after the caret's line, between blank lines, as
+    **Image…** does.
     Footnotes are blocks too: each reference, `[^1]`, and each whole note, from `[^1]:` to the end of its last
     paragraph, the note on a faint amber tint, its text in the text's own colour. A footnote never breaks:
     - **Insert ▸ Footnote…** (`Ctrl+Alt+F`) opens the note dialog. Write the note as you would anywhere, paragraphs

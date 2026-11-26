@@ -8,9 +8,9 @@ import java.util.Optional;
 
 /**
  * The parts of a text the author changes as wholes, never from inside: in the editor's Default mode, its links, its
- * image lines and its footnotes' references and notes, which are changed from the menu. Given the blocks of a text, in
- * order and none overlapping, it tells where an edit by the author goes, where a caret that lands inside one goes, and
- * whether a selection can be formatted.
+ * image lines and its footnotes' references and notes, which are changed from the menu, and its scene breaks and
+ * blank paragraphs. Given the blocks of a text, in order and none overlapping, it tells where an edit by the author
+ * goes, where a caret that lands inside one goes, and whether a selection can be formatted.
  */
 public final class TextBlocks {
 
@@ -18,13 +18,15 @@ public final class TextBlocks {
     }
 
     /**
-     * Where an edit by the author replacing the text from {@code start} to {@code end} goes: typing or pasting at a
-     * caret inside a block is refused, and an edit over text that covers part of a block takes the whole block, as
-     * Backspace right after one or Delete right before one does. Anything else goes as it is.
+     * Where an edit by the author replacing the text from {@code start} to {@code end} of {@code text} goes: typing or
+     * pasting at a caret inside a block is refused, and an edit over text that covers part of a block takes the whole
+     * block, as Backspace right after one or Delete right before one does. The line ends a block starts or ends with,
+     * as a scene break its paragraph breaks, stay unless the edit itself reaches them, so removing it never joins the
+     * paragraphs around it. Anything else goes as it is.
      *
      * @return the text the edit replaces, maybe wider; empty if it is refused
      */
-    public static Optional<TextRange> edit(List<TextRange> blocks, int start, int end) {
+    public static Optional<TextRange> edit(String text, List<TextRange> blocks, int start, int end) {
 
         if (start == end)
             return inside(blocks, start).isPresent() ? Optional.empty() : Optional.of(new TextRange(start, end));
@@ -33,8 +35,15 @@ public final class TextBlocks {
         int to = end;
         for (TextRange block : blocks)
             if (block.start() < end && start < block.end()) {
-                from = Math.min(from, block.start());
-                to = Math.max(to, block.end());
+                int coreStart = block.start();
+                while (coreStart < block.end() && text.charAt(coreStart) == '\n')
+                    coreStart++;
+                int coreEnd = block.end();
+                while (coreEnd > coreStart && text.charAt(coreEnd - 1) == '\n')
+                    coreEnd--;
+
+                from = Math.min(from, start < coreStart ? block.start() : coreStart);
+                to = Math.max(to, end > coreEnd ? block.end() : coreEnd);
             }
 
         return Optional.of(new TextRange(from, to));

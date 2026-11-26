@@ -1,9 +1,11 @@
 package it.infog.psiche.ui.chapters;
 
 import it.infog.psiche.book.Chapter;
+import it.infog.psiche.markdown.BreakLines;
 import it.infog.psiche.markdown.Footnotes;
 import it.infog.psiche.markdown.HtmlComments;
 import it.infog.psiche.markdown.ImageLines;
+import it.infog.psiche.markdown.Paragraphs;
 import it.infog.psiche.markdown.TextBlocks;
 import it.infog.psiche.markdown.TextLinks;
 import it.infog.psiche.markdown.model.FootnoteMark;
@@ -32,11 +34,11 @@ import java.util.stream.Stream;
 /**
  * The marks on the manuscript's text: its comments in grey, with a brass dot in the margin on each line in view that
  * has one, its images in green, its links in teal, its images whose file is missing and its links that lead nowhere
- * in orange, its footnotes' marks in amber and the wrong ones in orange, the Markdown's markers around them all, and
- * its spelling mistakes, found by {@link Mistakes}, with a dotted
- * red line under them and a red dot beside. While the author asks for them, the line numbers, in the colours of
- * the dots on their lines, take those dots' place. They follow the text as it changes. Only the paragraphs whose marks
- * change are restyled: a restyled paragraph is measured again, which can move the view.
+ * in orange, its footnotes' marks in amber and the wrong ones in orange, the Markdown's markers around them all, its
+ * scene breaks and blank paragraphs faded as those markers are, and its spelling mistakes, found by {@link Mistakes},
+ * with a dotted red line under them and a red dot beside. While the author asks for them, the line numbers, in the
+ * colours of the dots on their lines, take those dots' place. They follow the text as it changes. Only the paragraphs
+ * whose marks change are restyled: a restyled paragraph is measured again, which can move the view.
  */
 final class TextMarks {
 
@@ -66,9 +68,14 @@ final class TextMarks {
     private List<TextRange> commentMarkers = List.of();
     private List<TextRange> imageAndLinkMarkers = List.of();
     private List<TextRange> footnoteMarkers = List.of();
-    // The image lines, the links' addresses and the footnotes' marks, which are no prose, in order.
+    // The scene breaks and blank paragraphs, in order.
+    private List<TextRange> breakLines = List.of();
+    // The image lines and the break lines, but those inside a note, each with the paragraph breaks around it, in
+    // order: the blocks a click never puts the caret inside.
+    private List<TextRange> lineBlocks = List.of();
+    // The image lines, the links' addresses, the footnotes' marks and the break lines, which are no prose, in order.
     private List<TextRange> notProse = List.of();
-    // The links, broken or not, the image lines and the footnotes' blocks, in order: the blocks of Default mode.
+    // The links, broken or not, the footnotes' blocks and the line blocks, in order: the blocks of Default mode.
     private List<TextRange> blocks = List.of();
     private List<TextLink> textLinks = List.of();
     // The open chapter, whose images and links are looked for; null while none is open, and none is missing or broken.
@@ -100,14 +107,14 @@ final class TextMarks {
     }
 
     /**
-     * Finds the comments, the images and the links again after {@code change}, moves the mistakes with the text, and
-     * shows them all.
+     * Finds the comments, the footnotes, the images, the links and the break lines again after {@code change}, moves
+     * the mistakes with the text, and shows them all.
      */
     void follow(PlainTextChange change) {
 
         findComments();
         findFootnotes();
-        findImagesAndLinks();
+        findImagesLinksAndBreaks();
         mistakes.follow(change);
         restyle();
     }
@@ -146,7 +153,7 @@ final class TextMarks {
     void setChapter(Chapter chapter) {
 
         this.chapter = chapter;
-        findImagesAndLinks();
+        findImagesLinksAndBreaks();
         restyle();
     }
 
@@ -157,13 +164,13 @@ final class TextMarks {
     void setBookAnchors(Map<String, Set<String>> anchors) {
 
         bookAnchors = anchors;
-        findImagesAndLinks();
+        findImagesLinksAndBreaks();
         restyle();
     }
 
     /**
      * The parts of the text that are no prose, in order: its image lines, caption and file alike, its links'
-     * addresses and its footnotes' labels, which repetitions leave out.
+     * addresses, its footnotes' labels, its scene breaks and its blank paragraphs, which repetitions leave out.
      */
     List<TextRange> notProse() { return notProse; }
 
@@ -174,10 +181,16 @@ final class TextMarks {
     List<TextRange> imageAndLinkMarkers() { return imageAndLinkMarkers; }
 
     /**
-     * The text's links, broken or not, its image lines, and its footnotes' references and whole notes, in order:
-     * Default mode's blocks; see TextBlocks.
+     * The text's links, broken or not, its footnotes' references and whole notes, and its image lines, scene breaks and
+     * blank paragraphs with the paragraph breaks around them, in order: Default mode's blocks; see TextBlocks.
      */
     List<TextRange> blocks() { return blocks; }
+
+    /**
+     * The image lines, the scene breaks and the blank paragraphs, each with the paragraph breaks around it, in order:
+     * Default mode's blocks a click never puts the caret inside, even for a moment.
+     */
+    List<TextRange> lineBlocks() { return lineBlocks; }
 
     /** The whole notes, right or wrong, from their opening to their last paragraph's end, in order. */
     List<TextRange> wholeNotes() { return inOrder(Stream.concat(notes.stream(), wrongNotes.stream())); }
@@ -185,15 +198,16 @@ final class TextMarks {
     /** True if formatting the selection from {@code start} to {@code end} keeps the blocks whole; see TextBlocks. */
     boolean formattable(int start, int end) {
 
-        return TextBlocks.formattable(inOrder(Stream.concat(images.stream(), footnoteBlocks.stream())), textLinks,
-                start, end);
+        List<TextRange> closed = inOrder(Stream.of(images, footnoteBlocks, breakLines).flatMap(List::stream));
+        return TextBlocks.formattable(closed, textLinks, start, end);
     }
 
     /**
      * Finds the text's images, in green, and those whose file is not there, in orange; its links, in teal, and those
-     * that lead nowhere, in orange; and the parts of both that are no prose, with the footnotes' labels.
+     * that lead nowhere, in orange; its scene breaks and blank paragraphs; and the parts of them all that are no prose,
+     * with the footnotes' labels.
      */
-    private void findImagesAndLinks() {
+    private void findImagesLinksAndBreaks() {
 
         //images
         String text = area.getText();
@@ -212,12 +226,17 @@ final class TextMarks {
         links = found.stream().filter(link -> !broken.contains(link)).map(TextLink::range).toList();
         brokenLinks = broken.stream().map(TextLink::range).toList();
 
+        //scene breaks and blank paragraphs
+        breakLines = BreakLines.of(text);
+
         //markers, no prose and blocks
         imageAndLinkMarkers = inOrder(Stream.concat(lines.stream().map(ImageLine::markers),
                 found.stream().map(TextLink::markers)).flatMap(List::stream));
-        notProse = inOrder(Stream.of(images.stream(), found.stream().map(TextLink::address), footnoteMarks.stream())
-                .flatMap(Function.identity()));
-        blocks = inOrder(Stream.of(images.stream(), found.stream().map(TextLink::range), footnoteBlocks.stream())
+        notProse = inOrder(Stream.of(images.stream(), found.stream().map(TextLink::address), footnoteMarks.stream(),
+                breakLines.stream()).flatMap(Function.identity()));
+        lineBlocks = Paragraphs.withParagraphBreaks(text, inOrder(Stream.concat(images.stream(), breakLines.stream())
+                .filter(line -> footnoteBlocks.stream().noneMatch(line::overlaps))));
+        blocks = inOrder(Stream.of(found.stream().map(TextLink::range), footnoteBlocks.stream(), lineBlocks.stream())
                 .flatMap(Function.identity()));
     }
 
@@ -264,8 +283,8 @@ final class TextMarks {
         parts.put(TextStyles.WRONG_FOOTNOTE, wrongFootnotes);
         parts.put(TextStyles.NOTE, notes);
         parts.put(TextStyles.WRONG_NOTE, wrongNotes);
-        parts.put(TextStyles.MARKER, inOrder(Stream.of(commentMarkers, imageAndLinkMarkers, footnoteMarkers)
-                .flatMap(List::stream)));
+        parts.put(TextStyles.MARKER, inOrder(Stream.of(commentMarkers, imageAndLinkMarkers, footnoteMarkers,
+                breakLines).flatMap(List::stream)));
         lineNumbers.setMarks(comments, mistakes.ranges());
         StyleSpans<Collection<String>> styles = TextStyles.of(area.getLength(), parts);
         int start = 0;

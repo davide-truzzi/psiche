@@ -406,7 +406,7 @@
 
 /* Default mode, from Preferences, lets the Markdown recede; Advanced shows it as written. The markers, a link's [
    and ](address), an image's ![ and ](file), a comment's <!-- and -->, a footnote's [^ and ] or ]:, are their
-   element's colour, faded. */
+   element's colour, faded; so are a scene break and a blank paragraph, &nbsp;, whole. */
 .manuscript:default-mode .paragraph-text .text.marker {
     -fx-opacity: 0.22;
 }

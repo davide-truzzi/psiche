@@ -1,7 +1,6 @@
 package it.infog.psiche.markdown;
 
 import it.infog.psiche.markdown.model.ImageLine;
-import it.infog.psiche.markdown.model.TextEdit;
 
 import org.commonmark.node.AbstractVisitor;
 import org.commonmark.node.Image;
@@ -19,13 +18,12 @@ import java.util.regex.Pattern;
 
 /**
  * The images of a chapter, each a paragraph of its own, {@code ![caption](../media/<chapter>/<file>)}: finding them
- * in the text, writing a new one in with a blank line before and after it, and changing or removing them.
+ * in the text, and changing or removing them; see {@link Paragraphs#insert} for writing a new one in.
  */
 public final class ImageLines {
 
     // A destination with a scheme, as https: or data:, which is no file of the book.
     private static final Pattern WEB_ADDRESS = Pattern.compile("[a-zA-Z][a-zA-Z0-9+.-]*:");
-    private static final String PARAGRAPH_BREAK = "\n\n";
     // How every image's Markdown starts: a text without it has none, and need not be parsed.
     private static final String IMAGE_START = "![";
 
@@ -98,33 +96,6 @@ public final class ImageLines {
         return "!" + TextLinks.markdown(caption, destination);
     }
 
-    /**
-     * Writes {@code image}, an image's Markdown, into {@code text} at {@code caret} as a paragraph of its own: a
-     * blank line before and after it, unless the text has them there already, none before at the very start, and a
-     * line end after it at the very end. A caret inside a line puts the image after that line, so no sentence is cut.
-     * The caret ends after the image.
-     */
-    public static TextEdit insert(String text, int caret, String image) {
-
-        int at = lineBoundary(text, caret);
-        String before = text.substring(0, at);
-        String after = text.substring(at);
-
-        String opening = before.isEmpty() ? "" : PARAGRAPH_BREAK.substring(trailingLineEnds(before));
-        // Line ends alone after it are the text's end, which keeps its own line end.
-        String closing;
-        if (after.isEmpty())
-            closing = "\n";
-        else if (after.chars().allMatch(character -> character == '\n'))
-            closing = "";
-        else
-            closing = PARAGRAPH_BREAK.substring(leadingLineEnds(after));
-        String replacement = opening + image + closing;
-
-        int end = at + opening.length() + image.length();
-        return new TextEdit(at, at, replacement, end, end);
-    }
-
     /** {@code text} with every image found at {@code destination} given {@code caption}, as Edit caption does. */
     public static String withCaption(String text, String destination, String caption) {
 
@@ -162,7 +133,7 @@ public final class ImageLines {
         if (after.isEmpty())
             return before + "\n";
 
-        return before + PARAGRAPH_BREAK + after;
+        return before + Paragraphs.PARAGRAPH_BREAK + after;
     }
 
     /** {@code text} with each image paragraph found at {@code destination} written anew by {@code markdown}. */
@@ -192,36 +163,5 @@ public final class ImageLines {
             start++;
 
         return text.substring(start);
-    }
-
-    /** {@code caret} if it is at the start of a line, otherwise the end of its line. */
-    private static int lineBoundary(String text, int caret) {
-
-        if (caret == 0 || text.charAt(caret - 1) == '\n')
-            return caret;
-
-        int lineEnd = text.indexOf('\n', caret);
-        return lineEnd < 0 ? text.length() : lineEnd;
-    }
-
-    /** The line ends, up to two, that {@code text} ends with. */
-    private static int trailingLineEnds(String text) {
-
-        int count = 0;
-        while (count < PARAGRAPH_BREAK.length() && text.length() > count
-                && text.charAt(text.length() - 1 - count) == '\n')
-            count++;
-
-        return count;
-    }
-
-    /** The line ends, up to two, that {@code text} starts with. */
-    private static int leadingLineEnds(String text) {
-
-        int count = 0;
-        while (count < PARAGRAPH_BREAK.length() && text.length() > count && text.charAt(count) == '\n')
-            count++;
-
-        return count;
     }
 }

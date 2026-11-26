@@ -17,8 +17,9 @@ import java.util.TreeSet;
  * out, its spelling mistakes with a dotted line under them, its images in green, its links in teal, and its images
  * whose file is missing and its links that lead nowhere in orange, its footnotes' references and notes' openings in
  * amber, the wrong ones in orange, its whole notes, which Default mode tints, and the Markdown's markers around a
- * link's text, an image's caption, a comment and a footnote's label, which Default mode fades. A part can have several,
- * as a mistake inside a comment, for the moment it takes a check to see it is one, has both.
+ * link's text, an image's caption, a comment and a footnote's label, which Default mode fades, as it does a scene
+ * break and a blank paragraph. A part can have several, as a mistake inside a comment, for the moment it takes a check
+ * to see it is one, has both.
  */
 final class TextStyles {
 

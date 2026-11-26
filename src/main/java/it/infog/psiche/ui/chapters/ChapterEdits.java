@@ -1,7 +1,7 @@
 package it.infog.psiche.ui.chapters;
 
 import it.infog.psiche.book.Chapter;
-import it.infog.psiche.markdown.ImageLines;
+import it.infog.psiche.markdown.Paragraphs;
 import it.infog.psiche.markdown.model.TextEdit;
 
 import java.util.function.Predicate;
@@ -43,7 +43,7 @@ public final class ChapterEdits {
 
     /**
      * Writes {@code image}, an image's Markdown, into {@code target} as a paragraph of its own after the caret's line;
-     * see {@link ImageLines#insert}.
+     * see {@link Paragraphs#insert}.
      *
      * @return false if {@code target} is no longer the open chapter, or cannot be edited now
      */
@@ -52,9 +52,7 @@ public final class ChapterEdits {
         if (!canEdit(target))
             return false;
 
-        TextEdit edit = ImageLines.insert(manuscript.text(), manuscript.caret(), image);
-        manuscript.replace(edit.start(), edit.end(), edit.replacement());
-        manuscript.select(edit.selectionStart(), edit.selectionEnd());
+        manuscript.insertParagraph(image);
         return true;
     }
 

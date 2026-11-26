@@ -1,7 +1,6 @@
 package it.infog.psiche.markdown;
 
 import it.infog.psiche.markdown.model.ImageLine;
-import it.infog.psiche.markdown.model.TextEdit;
 import it.infog.psiche.markdown.model.TextRange;
 
 import org.junit.jupiter.api.Test;
@@ -78,46 +77,6 @@ class ImageLinesTest {
     }
 
     @Test
-    void anImageInsertedMidTextGetsABlankLineBeforeAndAfter() {
-
-        String text = "First paragraph.\nSecond paragraph.";
-
-        TextEdit edit = ImageLines.insert(text, "First paragraph.\n".length(), MAP);
-
-        assertThat(apply(text, edit)).isEqualTo("First paragraph.\n\n" + MAP + "\n\nSecond paragraph.");
-        assertThat(edit.selectionStart()).isEqualTo(edit.selectionEnd())
-                .isEqualTo("First paragraph.\n\n".length() + MAP.length());
-    }
-
-    @Test
-    void blankLinesTheTextHasAlreadyAreNotDoubled() {
-
-        String text = "First.\n\nSecond.";
-
-        assertThat(apply(text, ImageLines.insert(text, "First.\n\n".length(), MAP)))
-                .isEqualTo("First.\n\n" + MAP + "\n\nSecond.");
-    }
-
-    @Test
-    void atTheStartNothingComesBeforeAndAtTheEndOneLineEndFollows() {
-
-        assertThat(apply("Text.", ImageLines.insert("Text.", 0, MAP))).isEqualTo(MAP + "\n\nText.");
-        assertThat(apply("Text.", ImageLines.insert("Text.", 5, MAP))).isEqualTo("Text.\n\n" + MAP + "\n");
-        assertThat(apply("", ImageLines.insert("", 0, MAP))).isEqualTo(MAP + "\n");
-        assertThat(apply("Text.\n", ImageLines.insert("Text.\n", 2, MAP))).isEqualTo("Text.\n\n" + MAP + "\n");
-    }
-
-    @Test
-    void aCaretInsideALinePutsTheImageAfterThatLine() {
-
-        String text = "Anna wrote the date.\nAgain.\n\nNext.";
-
-        assertThat(apply(text, ImageLines.insert(text, "Anna wrote".length(), MAP)))
-                .isEqualTo("Anna wrote the date.\n\n" + MAP + "\n\nAgain.\n\nNext.");
-        assertThat(apply("Last line", ImageLines.insert("Last line", 4, MAP))).isEqualTo("Last line\n\n" + MAP + "\n");
-    }
-
-    @Test
     void editCaptionRewritesEveryParagraphOfThatImageOnly() {
 
         String other = "![Anna](../media/01-departure/anna.jpg)";
@@ -147,11 +106,6 @@ class ImageLinesTest {
         assertThat(ImageLines.without(text, ImageLines.of(text).getFirst())).isEqualTo("First.\n\nSecond.\n");
         assertThat(ImageLines.without(atStart, ImageLines.of(atStart).getFirst())).isEqualTo("First.\n");
         assertThat(ImageLines.without(atEnd, ImageLines.of(atEnd).getFirst())).isEqualTo("First.\n");
-    }
-
-    private static String apply(String text, TextEdit edit) {
-
-        return text.substring(0, edit.start()) + edit.replacement() + text.substring(edit.end());
     }
 
     @Test

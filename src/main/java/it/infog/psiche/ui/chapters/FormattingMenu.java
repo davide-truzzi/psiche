@@ -1,5 +1,6 @@
 package it.infog.psiche.ui.chapters;
 
+import it.infog.psiche.markdown.BreakLines;
 import it.infog.psiche.markdown.ImageLines;
 import it.infog.psiche.markdown.MarkdownFormatter;
 import it.infog.psiche.markdown.model.ImageLine;
@@ -26,8 +27,9 @@ import static it.infog.psiche.ui.common.Controls.menuItem;
 
 /**
  * The manuscript's right-click menu: Markdown formatting for the selection, each item also run by its shortcut, the
- * lists grouped under List; then Insert, with Image…, the {@link LinkActions}' Link… and the {@link NoteActions}'
- * Footnote; Modify image… on an image line, Modify link… with Remove link on a link, and the note's items on a
+ * lists grouped under List; then Insert, with Image…, the {@link LinkActions}' Link…, the {@link NoteActions}'
+ * Footnote, and Scene break and Blank paragraph, each written as a paragraph of its own after the caret's line;
+ * Modify image… on an image line, Modify link… with Remove link on a link, and the note's items on a
  * footnote, shown only there (see {@link Manuscript#menuSelection}); Find…, which opens the {@link FindBar}; and the
  * editing commands the text's own menu has, which this menu replaces. Each formatting is one change, which a single
  * Undo reverts.
@@ -109,7 +111,10 @@ final class FormattingMenu {
 
         //inserting
         NoteActions notes = new NoteActions(manuscript);
-        Menu insert = new Menu("Insert", null, menuItem("Image…", insertImage), links.insertItem(), notes.insertItem());
+        Menu insert = new Menu("Insert", null, menuItem("Image…", insertImage), links.insertItem(), notes.insertItem(),
+                new SeparatorMenuItem(),
+                menuItem("Scene break", () -> manuscript.insertParagraph(BreakLines.SCENE_BREAK)),
+                menuItem("Blank paragraph", () -> manuscript.insertParagraph(BreakLines.BLANK_PARAGRAPH)));
         shortcuts.put(NoteActions.SHORTCUT, notes::insert);
         MenuItem modifyImageItem = menuItem("Modify image…", () -> menuImage().ifPresent(modifyImage));
         shortcuts.put(LinkActions.SHORTCUT, links::edit);

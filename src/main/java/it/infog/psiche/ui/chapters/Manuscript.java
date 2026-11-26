@@ -4,7 +4,9 @@ import it.infog.psiche.book.Chapter;
 import it.infog.psiche.book.model.ChapterPlace;
 import it.infog.psiche.markdown.FootnoteClipboard;
 import it.infog.psiche.markdown.FootnoteEdits;
+import it.infog.psiche.markdown.Paragraphs;
 import it.infog.psiche.markdown.TextBlocks;
+import it.infog.psiche.markdown.model.TextEdit;
 import it.infog.psiche.settings.model.enums.EditorMode;
 import it.infog.psiche.spelling.SpellChecker;
 import it.infog.psiche.spelling.model.Word;
@@ -290,6 +292,7 @@ final class Manuscript {
 
         area.pseudoClassStateChanged(DEFAULT_MODE, on);
         area.setBlocks(on ? marks::blocks : List::of);
+        area.setLineBlocks(on ? marks::lineBlocks : List::of);
         area.setWidening(on ? FootnoteEdits::withNotes : PlainTextArea.Widening.NONE);
         area.setClipboard(on ? FootnoteClipboard::copied : PlainTextArea.Copying.PLAIN,
                 on ? FootnoteClipboard::pasted : PlainTextArea.Pasting.PLAIN);
@@ -433,6 +436,16 @@ final class Manuscript {
     void replace(int start, int end, String replacement) {
 
         area.freely(() -> area.replaceText(start, end, replacement));
+    }
+    /**
+     * Writes {@code paragraph} as a paragraph of its own after the caret's line, the caret after it, as one change Undo
+     * reverts; see {@link Paragraphs#insert}.
+     */
+    void insertParagraph(String paragraph) {
+
+        TextEdit edit = Paragraphs.insert(text(), caret(), paragraph);
+        replace(edit.start(), edit.end(), edit.replacement());
+        select(edit.selectionStart(), edit.selectionEnd());
     }
     boolean canUndo() { return area.isUndoAvailable(); }
     boolean canRedo() { return area.isRedoAvailable(); }

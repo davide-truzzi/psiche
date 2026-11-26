@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+### What is new
+
+- **Scene break and blank paragraph in the Insert menu**: right-click in the text, then **Insert ▸ Scene break**
+  writes `---` and **Insert ▸ Blank paragraph** writes `&nbsp;`, an empty line readers see, each after the caret's
+  line between blank lines, so a `---` never turns the line above it into a heading.
+- **Scene breaks and blank paragraphs are blocks in Default mode**, as links and images are, whether inserted or typed
+  by hand: faded, stepped over by the caret, removed whole by Backspace or Delete.
+
+### What is fixed
+
+- **No accidental headings or joined paragraphs**: in Default mode, an image line, a scene break and a blank paragraph
+  now hold the blank line before and after them, so no Backspace or Delete can pull a `---` up under a line of text
+  or join an image to the paragraph beside it. Removing one leaves the paragraphs around it a blank line apart, where
+  removing an image used to leave both blank lines behind.
+- **A click on an image or a scene break no longer flickers**: the caret goes straight to the nearer edge, instead of
+  showing under the pointer until the button is released.
+
 ## 0.9.3 Beta (2026-11-20)
 
 A master password you can change, clearer words about losing it, and fixes for themes, Preferences and History.

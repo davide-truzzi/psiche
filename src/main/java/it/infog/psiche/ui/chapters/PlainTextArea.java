@@ -26,13 +26,15 @@ import java.util.function.Supplier;
  * <p>
  * It can keep blocks, as Default mode keeps links and image lines: the author's edits go as {@link TextBlocks} says,
  * refused inside a block and widened over part of one, and a caret with no selection that a key or a click puts
- * inside one goes to its edge. An edit that removes a block may take parts of it elsewhere too, as a footnote's
- * reference takes its note: see {@link #setWidening}. Every edit ends in {@link #replace}, but moving the selection by
- * dragging it; the app's own edits, and Undo and Redo, go through {@link #freely}.
+ * inside one goes to its edge; a click inside a line block, as an image line or a scene break with its blank lines,
+ * puts it there at once, as the button goes down. An edit that removes a block may take parts of it elsewhere too,
+ * as a footnote's reference takes its note: see {@link #setWidening}. Every edit ends in {@link #replace}, but
+ * moving the selection by dragging it; the app's own edits, and Undo and Redo, go through {@link #freely}.
  */
 final class PlainTextArea extends StyleClassedTextArea {
 
     private Supplier<List<TextRange>> blocks = List::of;
+    private Supplier<List<TextRange>> lineBlocks = List::of;
     private Widening widening = Widening.NONE;
     private Copying copying = Copying.PLAIN;
     private Pasting pasting = Pasting.PLAIN;
@@ -44,12 +46,7 @@ final class PlainTextArea extends StyleClassedTextArea {
     PlainTextArea() {
 
         addEventFilter(KeyEvent.KEY_PRESSED, event -> caretBeforeKey = getCaretPosition());
-        // A double-click selects the word at the caret, which the first click's release took to a block's edge: back
-        // under the pointer first, so a word of a link's text can be selected to copy.
-        addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
-            if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() > 1)
-                moveTo(hit(event.getX(), event.getY()).getInsertionIndex());
-        });
+        addEventFilter(MouseEvent.MOUSE_PRESSED, this::mousePressed);
         // Handlers, which run after the area's own have moved the caret.
         addEventHandler(KeyEvent.KEY_PRESSED, event -> snapCaret(caret ->
                 TextBlocks.caret(blocks.get(), caret, caret > caretBeforeKey)));
@@ -64,6 +61,16 @@ final class PlainTextArea extends StyleClassedTextArea {
     void setBlocks(Supplier<List<TextRange>> blocks) {
 
         this.blocks = blocks;
+    }
+
+    /**
+     * Keeps the parts {@code lineBlocks} gives, in order, among the blocks, as whole lines: a click inside one puts the
+     * caret at its nearer edge as the button goes down, rather than under the pointer until it is released, and starts
+     * no selection there.
+     */
+    void setLineBlocks(Supplier<List<TextRange>> lineBlocks) {
+
+        this.lineBlocks = lineBlocks;
     }
 
     /**
@@ -196,9 +203,30 @@ final class PlainTextArea extends StyleClassedTextArea {
         moveTo(edit.selectionStart());
     }
 
+    /**
+     * A click inside a line block puts the caret at its nearer edge at once. A double-click elsewhere selects the word
+     * at the caret, which the first click's release took to a block's edge: back under the pointer first, so a word of
+     * a link's text can be selected to copy.
+     */
+    private void mousePressed(MouseEvent event) {
+
+        if (event.getButton() != MouseButton.PRIMARY || event.isShiftDown())
+            return;
+
+        int position = hit(event.getX(), event.getY()).getInsertionIndex();
+        if (TextBlocks.inside(lineBlocks.get(), position).isPresent()) {
+            // What the area's own press does: the focus, and Up and Down to go on from the new caret's column.
+            requestFocus();
+            getCaretSelectionBind().clearTargetOffset();
+            moveTo(TextBlocks.nearestEdge(lineBlocks.get(), position));
+            event.consume();
+        } else if (event.getClickCount() > 1)
+            moveTo(position);
+    }
+
     private Optional<TextRange> allowed(int start, int end) {
 
-        return TextBlocks.edit(blocks.get(), start, end);
+        return TextBlocks.edit(getText(), blocks.get(), start, end);
     }
 
     /** Moves a caret with no selection to where {@code snapped} says, if it says elsewhere. */
