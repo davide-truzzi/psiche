@@ -162,6 +162,7 @@ final class Manuscript {
     ObservableValue<String> textProperty() { return area.textProperty(); }
     String text() { return area.getText(); }
     int length() { return area.getLength(); }
+    ObservableValue<IndexRange> selectionProperty() { return area.selectionProperty(); }
 
     /**
      * Shows {@code text} in place of the text shown, which Undo cannot bring back. The chapter's own Undo and Redo come

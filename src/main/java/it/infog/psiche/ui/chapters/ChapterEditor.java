@@ -14,6 +14,7 @@ import javafx.beans.value.ObservableValue;
 import javafx.collections.ObservableSet;
 import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.IndexRange;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
@@ -82,6 +83,9 @@ public final class ChapterEditor {
     public Node node() { return node; }
     public ObservableValue<String> textProperty() { return manuscript.textProperty(); }
     public String text() { return manuscript.text(); }
+    ObservableValue<IndexRange> selectionProperty() { return manuscript.selectionProperty(); }
+    /** The selected text, empty with no selection. */
+    String selectedText() { return manuscript.selectedText(); }
     /** The open chapter's text as it is on disk, without unsaved changes. */
     String savedText() { return savedText; }
     /**

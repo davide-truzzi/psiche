@@ -13,10 +13,10 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
-import java.util.Locale;
 import java.util.function.Consumer;
 
 import static it.infog.psiche.ui.common.Controls.setShown;
+import static it.infog.psiche.ui.common.StatusBar.counted;
 
 /**
  * The whole book's characters, words and pages, under the chapter list, one to a line, counted as the status bar
@@ -106,8 +106,8 @@ final class BookCounts {
         if (!shown)
             return;
 
-        characters.setText(String.format(Locale.ENGLISH, "%,d characters", count.characters()));
-        words.setText(String.format(Locale.ENGLISH, "%,d words", count.words()));
+        characters.setText(counted(count.characters(), "character"));
+        words.setText(counted(count.words(), "word"));
         pages.setText(measure.getValue().describe(count.characters(), count.words()));
     }
 }

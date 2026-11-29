@@ -27,9 +27,9 @@ import static it.infog.psiche.ui.common.Controls.hSpacer;
 import static it.infog.psiche.ui.common.Controls.setShown;
 
 /**
- * The open chapter's characters, words and pages on the left, lined up with the editor's text, then how many times
- * the word the author is at comes back in it, and on the right the latest message, the chapter's title and its save
- * state. Right-clicking the pages chooses how they are counted.
+ * The open chapter's characters, words and pages on the left (the selection's while there is one, so marked), lined
+ * up with the editor's text, then how many times the word the author is at comes back in it, and on the right the
+ * latest message, the chapter's title and its save state. Right-clicking the pages chooses how they are counted.
  */
 public final class StatusBar extends HBox {
 
@@ -42,6 +42,7 @@ public final class StatusBar extends HBox {
     private static final int PROGRESS_BLOCKS = 10;
     private static final String DONE_BLOCK = "▮";
     private static final String LEFT_BLOCK = "▯";
+    private static final String SELECTION_PREFIX = "Selection:  ";
 
     private final Label message = new Label();
     // A file the message names, after it: clicking shows it in the system's file manager.
@@ -55,6 +56,8 @@ public final class StatusBar extends HBox {
 
     private Consumer<PageMeasure> onPageMeasureChosen = measure -> {};
     private TextCount count;
+    // True while the counts are the selection's, not the whole chapter's.
+    private boolean selectionCount;
 
     public StatusBar() {
 
@@ -131,16 +134,13 @@ public final class StatusBar extends HBox {
     /** @param count the open chapter's characters and words; {@code null} hides the counts */
     public void showCount(TextCount count) {
 
-        this.count = count;
-        boolean shown = count != null;
-        for (Label label : new Label[] {counts, pages}) {
-            setShown(label, shown);
-        }
-        if (!shown)
-            return;
+        showCount(count, false);
+    }
 
-        counts.setText(String.format(Locale.ENGLISH, "%,d characters  ·  %,d words", count.characters(), count.words()));
-        pages.setText(pageMeasure.get().describe(count.characters(), count.words()));
+    /** Shows {@code count}, the selected text's characters and words, in place of the chapter's. */
+    public void showSelectionCount(TextCount count) {
+
+        showCount(count, true);
     }
 
     /**
@@ -158,11 +158,17 @@ public final class StatusBar extends HBox {
         repetitions.setText(String.format(Locale.ENGLISH, "“%s” %,d times", shownWord, times));
     }
 
+    /** {@code count} of {@code noun}, as "1 word" or "1,204 words": the noun is singular for one. */
+    public static String counted(int count, String noun) {
+
+        return String.format(Locale.ENGLISH, "%,d %s%s", count, noun, count == 1 ? "" : "s");
+    }
+
     /** Counts pages by {@code measure} from now on, which the menus mark. */
     public void setPageMeasure(PageMeasure measure) {
 
         pageMeasure.set(measure);
-        showCount(count);
+        showCount(count, selectionCount);
     }
 
     /** How pages are counted, for other counts to count them alike. */
@@ -209,6 +215,23 @@ public final class StatusBar extends HBox {
                 .ifPresent(measures::selectToggle));
 
         return menu;
+    }
+
+    /** @param selection true if {@code count} is the selection's, which the counts then say */
+    private void showCount(TextCount count, boolean selection) {
+
+        this.count = count;
+        selectionCount = selection;
+        boolean shown = count != null;
+        for (Label label : new Label[] {counts, pages}) {
+            setShown(label, shown);
+        }
+        if (!shown)
+            return;
+
+        counts.setText((selection ? SELECTION_PREFIX : "") + counted(count.characters(), "character") + "  ·  "
+                + counted(count.words(), "word"));
+        pages.setText(pageMeasure.get().describe(count.characters(), count.words()));
     }
 
     private void showMessage(String text, boolean isError) {

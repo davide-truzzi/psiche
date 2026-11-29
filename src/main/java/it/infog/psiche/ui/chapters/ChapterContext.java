@@ -110,6 +110,12 @@ public final class ChapterContext {
 
         // listeners
         chapterEditor.textProperty().addListener((obs, old, text) -> followEditor(text));
+        // The counts tell the selection's while there is one. With none, the selection is the caret's empty range and
+        // follows every move of it: that changes nothing to count.
+        chapterEditor.selectionProperty().addListener((obs, old, selection) -> {
+            if (old.getLength() > 0 || selection.getLength() > 0)
+                status.countLater();
+        });
         chapterEditor.currentPositionProperty().addListener(
                 (obs, old, position) -> preview.followPosition(position.intValue(), chapterEditor.isReading()));
         chapterEditor.dirtyProperty().addListener((obs, old, isDirty) -> status.showChapter());

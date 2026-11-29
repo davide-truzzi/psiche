@@ -11,8 +11,8 @@ import java.util.function.Consumer;
 
 /**
  * What the window tells about the open chapter and the book: in the status bar, the chapter's title, whether it is
- * saved, and its characters, words and pages, counted again once the author pauses typing; under the chapter list,
- * the {@link BookCounts}.
+ * saved, and its characters, words and pages (the selection's while there is one), counted again once the author
+ * pauses typing or selecting; under the chapter list, the {@link BookCounts}.
  */
 final class ChapterStatus {
 
@@ -54,12 +54,21 @@ final class ChapterStatus {
             countDelay.stop();
     }
 
-    /** Shows the open chapter's characters, words and pages in the status bar now. */
+    /**
+     * Shows the open chapter's characters, words and pages in the status bar now, or the selection's while there is
+     * one. A selection that cuts a Markdown marker in two counts what it keeps of it as text.
+     */
     void countChapter() {
 
         countDelay.stop();
-        if (chapterEditor.chapter().isPresent())
+        if (chapterEditor.chapter().isEmpty())
+            return;
+
+        String selected = chapterEditor.selectedText();
+        if (selected.isEmpty())
             statusBar.showCount(TextCounter.count(chapterEditor.text()));
+        else
+            statusBar.showSelectionCount(TextCounter.count(selected));
     }
 
     /** Shows {@code counted}, the whole book's characters and words as saved, in the book's counts. */

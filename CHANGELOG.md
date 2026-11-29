@@ -9,6 +9,8 @@
   line between blank lines, so a `---` never turns the line above it into a heading.
 - **Scene breaks and blank paragraphs are blocks in Default mode**, as links and images are, whether inserted or typed
   by hand: faded, stepped over by the caret, removed whole by Backspace or Delete.
+- **Counts of the selection**: while text is selected, the status bar shows its characters, words and pages, marked
+  "Selection:", and goes back to the whole chapter's once nothing is selected.
 
 ### What is fixed
 
