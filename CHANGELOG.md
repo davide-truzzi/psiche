@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.9.4 Beta (2026-11-29)
+
+Scene breaks and blank paragraphs from the Insert menu, counts of the selection, and Undo and Redo kept for each chapter.
 
 ### What is new
 
@@ -23,6 +25,8 @@
 - **Undo and Redo survive switching chapters**: each chapter keeps its own, so going to another chapter and back still
   lets you undo and redo what you did there. They start again only if the chapter comes back with a different text,
   as after Discard all or a restored revision.
+- **"1 word", not "1 words"**: the counts in the status bar and under the chapter list say "word" and "character" for
+  one.
 
 ## 0.9.3 Beta (2026-11-20)
 
