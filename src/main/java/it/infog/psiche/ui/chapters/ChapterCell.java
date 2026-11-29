@@ -56,6 +56,8 @@ final class ChapterCell extends ListCell<Chapter> {
         Tooltip.install(revisionMark, revisionTip);
         // A hidden "unsaved" leaves no room after the title.
         unsavedMark.managedProperty().bind(unsavedMark.visibleProperty());
+        // "unsaved" never shrinks: in a narrow column only the title gives up its room, ending in "...".
+        unsavedMark.setMinWidth(Region.USE_PREF_SIZE);
         // As wide as the list, never as its title: a title too long for the column then ends in "...", instead of
         // running under the column's edge.
         setPrefWidth(0);
