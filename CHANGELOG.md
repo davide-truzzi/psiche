@@ -18,6 +18,9 @@
   removing an image used to leave both blank lines behind.
 - **A click on an image or a scene break no longer flickers**: the caret goes straight to the nearer edge, instead of
   showing under the pointer until the button is released.
+- **Undo and Redo survive switching chapters**: each chapter keeps its own, so going to another chapter and back still
+  lets you undo and redo what you did there. They start again only if the chapter comes back with a different text,
+  as after Discard all or a restored revision.
 
 ## 0.9.3 Beta (2026-11-20)
 

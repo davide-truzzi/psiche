@@ -34,7 +34,6 @@ import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CharacterHit;
 import org.fxmisc.richtext.StyleClassedTextArea;
 import org.fxmisc.richtext.model.TwoDimensional.Bias;
-import org.fxmisc.richtext.util.UndoUtils;
 
 import java.util.List;
 import java.util.Map;
@@ -68,6 +67,7 @@ final class Manuscript {
     private final TextMarks marks = new TextMarks(area);
     private final PinMarks pins = new PinMarks(area);
     private final LinkHover linkHover = new LinkHover(area);
+    private final ChapterUndo undo = new ChapterUndo(area);
     private final Repetitions repetitions;
     private final TextSearch search;
     // The page that stacks the text over the welcome's logo, and the marks' dots over the text.
@@ -105,8 +105,9 @@ final class Manuscript {
         page.getChildren().add(linkHover.layer());
         area.setWrapText(true);
         area.setEditable(false);
-        // Undo takes back what the author typed, not the comments' colour and the mistakes' lines that follow it.
-        area.setUndoManager(UndoUtils.plainTextUndoManager(area));
+        // Undo takes back what the author typed, not the comments' colour and the mistakes' lines that follow it, and
+        // each chapter keeps its own.
+        area.setUndoManager(undo);
         // Kept by the area it listens to.
         new CaretBlink(area);
         repetitions = new Repetitions(area, marks::notProse, repetitionsCounted);
@@ -162,13 +163,15 @@ final class Manuscript {
     String text() { return area.getText(); }
     int length() { return area.getLength(); }
 
-    /** Shows {@code text} in place of the text shown, which Undo cannot bring back. */
+    /**
+     * Shows {@code text} in place of the text shown, which Undo cannot bring back. The chapter's own Undo and Redo come
+     * back with it, if it was left with that same text.
+     */
     void setText(String text) {
 
         // A new text is read from its start, not from where the old one was scrolled to.
         reading = false;
-        area.freely(() -> area.replaceText(text));
-        area.getUndoManager().forgetHistory();
+        undo.replaceText(text, () -> area.freely(() -> area.replaceText(text)));
         marks.checkSpellingNow();
     }
 
@@ -183,10 +186,11 @@ final class Manuscript {
         show(ChapterPlace.START);
     }
 
-    /** Empties the page and makes it read-only. */
+    /** Empties the page and makes it read-only, forgetting every chapter's Undo and Redo. */
     void clear() {
 
         setText("");
+        undo.forgetAll();
         area.setEditable(false);
     }
 
@@ -375,6 +379,7 @@ final class Manuscript {
     void setChapter(Chapter chapter) {
 
         marks.setChapter(chapter);
+        undo.setChapter(chapter);
         chapterOpen = chapter != null;
         showLineNumbers();
     }
