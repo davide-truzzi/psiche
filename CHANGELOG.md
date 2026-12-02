@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.5 Beta (unreleased)
+
+### What is new
+
+- **The AppImage can update itself**: it carries where its newer versions are, and each release has a
+  `psiche.AppImage.zsync` beside it, so AppImageUpdate, Gear Lever and similar tools can update it to the latest
+  release, downloading only what changed.
+
 ## 0.9.4 Beta (2026-11-29)
 
 Scene breaks and blank paragraphs from the Insert menu, counts of the selection, and Undo and Redo kept for each chapter.

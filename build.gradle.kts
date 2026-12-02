@@ -191,14 +191,22 @@ val appImage by tasks.registering(Exec::class) {
     dependsOn(jpackageImage)
     val appDir = packageDir.map { it.dir("AppDir") }
     val appImageFile = layout.buildDirectory.file("distributions/psiche.AppImage")
+    val zsyncFile = layout.buildDirectory.file("distributions/psiche.AppImage.zsync")
+    // Where tools such as AppImageUpdate look for newer versions, e.g.
+    // gh-releases-zsync|owner|repo|latest|psiche.AppImage.zsync. Given, appimagetool writes it into the AppImage and,
+    // if zsyncmake is installed, makes psiche.AppImage.zsync beside it, which lets them download only what changed.
+    // CI gives it; a local build has none.
+    val updateInfo = providers.gradleProperty("appimage.updateinfo").getOrElse("")
     // What the AppImage is made of: without inputs, Gradle would take an AppImage already there as up to date, and
     // never make it again with new code.
     inputs.dir(packageDir.map { it.dir("image/psiche") })
     inputs.dir("src/package/linux")
     inputs.file("src/package/icons/psiche.png")
+    inputs.property("updateInfo", updateInfo)
     outputs.file(appImageFile)
+    outputs.file(zsyncFile)
     doFirst {
-        delete(appDir)
+        delete(appDir, zsyncFile)
         copy {
             from(packageDir.map { it.dir("image/psiche") })
             into(appDir.map { it.dir("usr/lib/psiche") })
@@ -222,6 +230,10 @@ val appImage by tasks.registering(Exec::class) {
     environment("ARCH", if (System.getProperty("os.arch") == "aarch64") "aarch64" else "x86_64")
     // appimagetool is itself an AppImage; this lets it run where FUSE is missing, as on many build machines.
     environment("APPIMAGE_EXTRACT_AND_RUN", "1")
+    // appimagetool writes the .zsync file where it runs, so it runs beside the AppImage.
+    workingDir(appImageFile.map { it.asFile.parentFile })
+    if (updateInfo.isNotEmpty())
+        args("--updateinformation", updateInfo)
     args(appDir.get().asFile.path, appImageFile.get().asFile.path)
 }
 

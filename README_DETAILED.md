@@ -741,7 +741,10 @@ each package is made on its own system. Each package has the licence, `LICENSE`,
 Or run the script for your system, in the project's root:
 
 - `./build_appimage.sh [path/to/appimagetool]` on Linux. It finds appimagetool as its argument, in the
-  `APPIMAGETOOL` variable, or on the `PATH`, and says where to download it when none of these has it.
+  `APPIMAGETOOL` variable, or on the `PATH`, and says where to download it when none of these has it. With
+  `APPIMAGE_UPDATE_INFO` set (Gradle: `-Pappimage.updateinfo=`), it writes that update information into the AppImage
+  and, if `zsyncmake` is installed, makes `psiche.AppImage.zsync` beside it. The Package workflow sets it to this
+  repository's latest release, and attaches the `.zsync` file to the release with the AppImage.
 - `build_exe.bat` on Windows. Gradle needs Java 17 or later to start, and downloads the JDK 25 the app is built with
   if that is missing.
 

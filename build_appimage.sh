@@ -4,6 +4,10 @@
 # Usage: ./build_appimage.sh [path/to/appimagetool]
 #
 # appimagetool is looked for, in order: the first argument, $APPIMAGETOOL, then appimagetool on the PATH.
+#
+# $APPIMAGE_UPDATE_INFO, if set, is written into the AppImage as where to look for newer versions (e.g.
+# gh-releases-zsync|owner|repo|latest|psiche.AppImage.zsync); with zsyncmake installed, psiche.AppImage.zsync is made
+# beside it too.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -20,6 +24,10 @@ if [ -z "$tool" ] || [ ! -x "$tool" ]; then
 fi
 
 # build
-./gradlew appImage -Pappimagetool="$tool"
+options=(-Pappimagetool="$tool")
+if [ -n "${APPIMAGE_UPDATE_INFO:-}" ]; then
+    options+=(-Pappimage.updateinfo="$APPIMAGE_UPDATE_INFO")
+fi
+./gradlew appImage "${options[@]}"
 
 echo "Built $(pwd)/build/distributions/psiche.AppImage"

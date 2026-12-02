@@ -36,13 +36,24 @@ jobs:
             https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x "$RUNNER_TEMP/appimagetool"
 
+      # appimagetool makes psiche.AppImage.zsync only with zsyncmake installed.
+      - name: Get zsyncmake
+        run: sudo apt-get update && sudo apt-get install -y zsync
+
+      # The AppImage says where newer versions are, the latest release of this repository, so AppImageUpdate and
+      # similar tools can update it, downloading only what changed thanks to the .zsync file beside it.
       - name: Build psiche.AppImage
-        run: ./build_appimage.sh "$RUNNER_TEMP/appimagetool"
+        run: |
+          repo="${GITHUB_REPOSITORY#*/}"
+          export APPIMAGE_UPDATE_INFO="gh-releases-zsync|$GITHUB_REPOSITORY_OWNER|$repo|latest|psiche.AppImage.zsync"
+          ./build_appimage.sh "$RUNNER_TEMP/appimagetool"
 
       - uses: actions/upload-artifact@v4
         with:
           name: psiche-linux
-          path: build/distributions/psiche.AppImage
+          path: |
+            build/distributions/psiche.AppImage
+            build/distributions/psiche.AppImage.zsync
           if-no-files-found: error
 
   windows:
@@ -89,4 +100,5 @@ jobs:
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
             || gh release create "$GITHUB_REF_NAME" --draft --title "Psiche Writer $GITHUB_REF_NAME" --generate-notes
-          gh release upload "$GITHUB_REF_NAME" packages/psiche.AppImage packages/psiche-windows.zip --clobber
+          gh release upload "$GITHUB_REF_NAME" packages/psiche.AppImage packages/psiche.AppImage.zsync \
+            packages/psiche-windows.zip --clobber
