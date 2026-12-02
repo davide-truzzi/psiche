@@ -6,7 +6,13 @@ Each book is a plain folder of Markdown files with its own Git repository. You w
 preview, record revisions with one click, and look back at or restore any earlier version, without ever touching the
 Git command line. Your manuscript stays in open, plain-text files that any other tool can read.
 
-![A chapter in the editor, with its typeset preview beside it](docs/screenshots/editor.png)
+<p>
+  <img src="docs/screenshots/editor.png" width="49%"
+       alt="A chapter in the editor, with its typeset preview beside it, in the Dark theme">
+  <img src="docs/screenshots/editor-light.png" width="49%" alt="The same chapter in the Light theme">
+</p>
+
+*The Dark and Light themes. System, the default, follows your desktop's setting.*
 
 ## Status
 
@@ -31,7 +37,8 @@ books, and expect things to change before 1.0. What each release brings is in [C
   evidence for a competition or a publisher that asks; any past revision of the book can be exported too.
 
 <p>
-  <img src="docs/screenshots/notes.png" width="32%" alt="The chapter's notes, as post-its on a board">
+  <img src="docs/screenshots/notes.png" width="32%"
+       alt="The chapter's notes, as post-its on a board, one with a picture attached and one with a document">
   <img src="docs/screenshots/history.png" width="32%" alt="The History tab, listing every version of the chapter">
   <img src="docs/screenshots/writing-history.png" width="32%"
        alt="A page of the writing history PDF, with tracked changes">
