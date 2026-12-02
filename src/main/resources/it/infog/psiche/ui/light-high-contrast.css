@@ -1,0 +1,19 @@
+/*
+ * Light, high contrast: loaded after light.css and high-contrast.css, whose rules it keeps (dashed buttons turned off,
+ * less fading), naming their colours anew for the light desk. Contrast on the desk, by WCAG 2: borders 3.5:1, above
+ * the 3:1 asked of a control; grey text 8.1:1, above the dark high contrast's 6.5:1.
+ */
+
+.root {
+    -desk-edge: #8a7556;
+    -graphite: #4c3f30;
+    -paper-dim: #33291e;
+    /* light.css's -desk-edge, for what fills an area rather than draws a line: a pressed button, a selected option,
+       the welcome's mark. */
+    -desk-shade: #cdbea3;
+}
+
+/* high-contrast.css darkens this band from -desk-shade, which stays light here. */
+.media-card-band {
+    -fx-background-color: -graphite;
+}

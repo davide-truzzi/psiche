@@ -20,6 +20,10 @@
     -typescript: #e7dcc6;
     -red-ink: #b5301c;
     -coffee: #ffdd00;
+    /* The paper as a surface rather than as text, which -paper is in the light theme: the preview's page, light or
+       dark, as preview.css and preview-dark.css colour it, and the paper note. */
+    -sheet: #efe6d3;
+    -sheet-dark: #221d17;
 
     /* The palette's colours see-through, named by how much of them shows, in %: JavaFX CSS cannot make a named
        colour see-through, so each one used is written here once. Ink is the notes' writing, shade and shadow the
@@ -685,13 +689,13 @@
 }
 
 .preview-frame {
-    -fx-background-color: -paper;
+    -fx-background-color: -sheet;
     /* -fx-effect: dropshadow(gaussian, -shadow-60, 28, 0.1, 0, 8); */
 }
 
 /* The dark preview's paper, as preview-dark.css colors the page. */
 .preview-frame:dark {
-    -fx-background-color: #221d17;
+    -fx-background-color: -sheet-dark;
 }
 
 /* Preview and history tabs */
@@ -1676,7 +1680,7 @@
     -fx-border-insets: -4;
 }
 
-.note-paper { -fx-background-color: -shadow-45, -paper; }
+.note-paper { -fx-background-color: -shadow-45, -sheet; }
 .note-yellow { -fx-background-color: -shadow-45, #ecd98a; }
 .note-sage { -fx-background-color: -shadow-45, #c5d4a8; }
 .note-sky { -fx-background-color: -shadow-45, #b9cfdc; }

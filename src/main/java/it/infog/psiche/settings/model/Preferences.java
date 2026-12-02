@@ -24,7 +24,8 @@ import java.util.List;
  * @param editorMode      how the editor shows the Markdown: receding, with links and images as blocks, or as written
  * @param alwaysShowLineNumbers true to show the line numbers in the editor's margin all the time, not only while Alt
  *                              is held
- * @param windowTheme     how the window looks around the page: as always, or with high contrast
+ * @param windowTheme     how the window looks around the page: dark, light or as the desktop is, each with high
+ *                        contrast or not
  */
 public record Preferences(boolean reopenLastBook,
                           String newBookLanguage,
@@ -48,6 +49,6 @@ public record Preferences(boolean reopenLastBook,
     public static Preferences defaults() {
 
         return new Preferences(false, "en-US", "", PreviewTheme.DEFAULT, DEFAULT_FONT_SIZE, DEFAULT_FONT_SIZE, true,
-                false, true, EditorMode.DEFAULT, false, WindowTheme.DEFAULT);
+                false, true, EditorMode.DEFAULT, false, WindowTheme.SYSTEM);
     }
 }

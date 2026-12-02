@@ -7,6 +7,7 @@ import it.infog.psiche.settings.Keychain;
 import it.infog.psiche.settings.Settings;
 import it.infog.psiche.settings.model.Preferences;
 import it.infog.psiche.settings.model.enums.PreviewTheme;
+import it.infog.psiche.settings.model.enums.WindowTheme;
 import it.infog.psiche.ui.book.BookContext;
 import it.infog.psiche.ui.book.BookMenu;
 import it.infog.psiche.ui.book.BookDrop;
@@ -30,6 +31,7 @@ import it.infog.psiche.ui.notes.NotesTransfer;
 import it.infog.psiche.ui.preferences.PreferencesDialog;
 import it.infog.psiche.ui.preferences.SupportDialog;
 import it.infog.psiche.ui.preview.PreviewPane;
+import javafx.application.Platform;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.binding.StringExpression;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -81,6 +83,7 @@ public final class BookWorkspace extends BorderPane implements AutoCloseable {
     private final BookContext books;
     private final TabPane chapterTabs;
     private final OpeningTab openingTab;
+    private WindowTheme windowTheme;
 
     /**
      * @param renderers render the preview's pages in a theme
@@ -96,6 +99,7 @@ public final class BookWorkspace extends BorderPane implements AutoCloseable {
         this.browser = browser;
         this.keychain = keychain;
         Preferences preferences = settings.preferences();
+        windowTheme = preferences.windowTheme();
         preview = new PreviewPane(renderers, preferences.previewTheme(), preferences.previewFontSize(),
                 settings.webViewFolder());
         history = new HistoryPane(this::reportError, this::showRevision);
@@ -151,6 +155,16 @@ public final class BookWorkspace extends BorderPane implements AutoCloseable {
     void openBook(Path directory) {
 
         books.openBook(directory);
+    }
+
+    /**
+     * Shows the window in the theme the preferences ask, once the workspace is in its scene, and again each time the
+     * desktop switches between light and dark, which a System theme follows.
+     */
+    void showWindowTheme() {
+
+        WindowThemes.apply(getScene(), windowTheme);
+        Platform.getPreferences().colorSchemeProperty().addListener((obs, was, now) -> applyWindowTheme(windowTheme));
     }
 
     /** The window's title, which names the open book. */
@@ -254,8 +268,7 @@ public final class BookWorkspace extends BorderPane implements AutoCloseable {
     private void applyPreferences(Preferences preferences) {
 
         boolean saved = settings.savePreferences(preferences);
-        if (WindowThemes.apply(getScene(), preferences.windowTheme()))
-            chapterEditor.layOutAfterRestyle();
+        applyWindowTheme(preferences.windowTheme());
         showPreferences(preferences);
         if (saved)
             statusBar.info("Preferences saved");
@@ -263,9 +276,17 @@ public final class BookWorkspace extends BorderPane implements AutoCloseable {
             statusBar.error("Cannot save the preferences: they last until Psiche Writer closes");
     }
 
+    /** Shows the window in {@code theme} from now on, laying the editor's text out again if its look changed. */
+    private void applyWindowTheme(WindowTheme theme) {
+
+        windowTheme = theme;
+        if (WindowThemes.apply(getScene(), theme))
+            chapterEditor.layOutAfterRestyle();
+    }
+
     /**
      * Shows the preview and the editor as {@code preferences} ask, as the workspace is built and each time they are
-     * applied; the window's theme waits for the window, see {@link WriterApp}.
+     * applied; the window's theme waits for the window, see {@link #showWindowTheme}.
      */
     private void showPreferences(Preferences preferences) {
 

@@ -4,6 +4,12 @@
 
 ### What is new
 
+- **Light theme**: in **Preferences ▸ Theme**, **Light** gives the window a pale oat desk, with the preview's page set
+  in a coffee-brown frame so it stands apart from the window; **Light, high contrast** strengthens its borders and
+  grey text, as the dark high contrast does.
+- **System theme**: **System** and **System, high contrast** follow the desktop's light or dark setting, and switch
+  with it while Psiche is open. **System is the new default**: Light if the desktop does not say. Settings that
+  already name a theme keep it.
 - **The AppImage can update itself**: it carries where its newer versions are, and each release has a
   `psiche.AppImage.zsync` beside it, so AppImageUpdate, Gear Lever and similar tools can update it to the latest
   release, downloading only what changed.

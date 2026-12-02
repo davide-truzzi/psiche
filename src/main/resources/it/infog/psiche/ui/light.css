@@ -1,0 +1,94 @@
+/*
+ * Light: loaded after writer.css when the author picks Light in Preferences, or System on a light desktop. A pale oat
+ * desk from the night desk's paper, the text in its ink, and the preview set in a frame of the night desk's coffee
+ * brown (-lamp), like a print under a mat, so the page never melts into the window. writer.css names its colours by
+ * the part they play, so most rules follow the palette below as they are: -paper is the text, -desk the window.
+ * Contrast on the desk, by WCAG 2: text 12.4:1, grey text 4.9:1, a little above the dark desk's 4:1.
+ */
+
+.root {
+    -desk: #ece4d5;
+    -desk-raised: #f3ecdf;
+    -desk-edge: #cdbea3;
+    -paper: #2a2219;
+    -paper-dim: #4e4132;
+    -graphite: #6e5f4b;
+    -red-pencil: #b8361f;
+    -brass: #8a6626;
+    -sage: #55733a;
+    -amber: #946510;
+    -orange: #b5520f;
+    -teal: #2f7c78;
+    -typescript: #2e251b;
+
+    /* The support lamp in a darker yellow than Buy Me a Coffee's, which a light desk would wash out. */
+    -coffee-dark: #a87800;
+    /* The welcome's large mark behind its text, as faint on the light page as -desk-edge is on the dark one. */
+    -welcome-mark: #e0d6c4;
+    /* The paper note in a light kraft brown: the night desk's paper would melt into the light board. It stands off
+       the board as the sky and rose notes do (1.41:1), its text at 9.5:1. */
+    -note-kraft: #dcc7a0;
+
+    /* The see-through colours, of the palette above; -paper's are the ink now, and the shade over the desk that
+       sets the manuscript and the history apart is light: the page is lighter than the desk here. */
+    -red-pencil-16: rgba(184, 54, 31, 0.16);
+    -red-pencil-20: rgba(184, 54, 31, 0.2);
+    -red-pencil-30: rgba(184, 54, 31, 0.3);
+    -red-pencil-45: rgba(184, 54, 31, 0.45);
+    -brass-14: rgba(138, 102, 38, 0.14);
+    -brass-30: rgba(138, 102, 38, 0.3);
+    -paper-4: rgba(42, 34, 25, 0.04);
+    -paper-6: rgba(42, 34, 25, 0.06);
+    -graphite-20: rgba(110, 95, 75, 0.2);
+    -sage-13: rgba(85, 115, 58, 0.13);
+    -orange-16: rgba(181, 82, 15, 0.16);
+    -amber-13: rgba(148, 101, 16, 0.13);
+    -teal-13: rgba(47, 124, 120, 0.13);
+    -shade-35: rgba(255, 252, 246, 0.35);
+    -shade-50: rgba(255, 252, 246, 0.5);
+}
+
+/* The preview: its page in a coffee frame, as wide as the gap the frame leaves around the web view. */
+.preview-frame {
+    -fx-background-color: -lamp, -sheet;
+    -fx-background-insets: 0, 10;
+    -fx-padding: 10;
+}
+
+.preview-frame:dark {
+    -fx-background-color: -lamp, -sheet-dark;
+}
+
+.welcome-logo .logo-stroke {
+    -fx-stroke: -welcome-mark;
+}
+
+.welcome-logo .logo-fill {
+    -fx-fill: -welcome-mark;
+}
+
+.note-paper {
+    -fx-background-color: -shadow-45, -note-kraft;
+}
+
+/* The notes board's surround, a shade darker than the board, so its edges show when zoomed out. */
+.notes-viewport {
+    -fx-background-color: #ddd3c0;
+}
+
+/* Bands and warnings that writer.css darkens from a palette colour, which would turn almost black from these. */
+.media-card-band {
+    -fx-background-color: -graphite;
+}
+
+.quality-warning {
+    -fx-background-color: -amber-13;
+}
+
+.support-lamp {
+    -fx-background-color: -coffee-dark;
+}
+
+.support-button:hover .support-lamp {
+    -fx-background-color: derive(-coffee-dark, 25%);
+}

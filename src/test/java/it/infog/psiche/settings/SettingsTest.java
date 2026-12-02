@@ -10,6 +10,8 @@ import it.infog.psiche.settings.model.enums.PreviewTheme;
 import it.infog.psiche.settings.model.enums.WindowTheme;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -186,7 +188,7 @@ class SettingsTest {
     void anAuthorWhoChoseNothingHasTheDefaultPreferences() {
         assertThat(settings().preferences())
                 .isEqualTo(new Preferences(false, "en-US", "", PreviewTheme.DEFAULT, 16, 16, true, false, true,
-                        EditorMode.DEFAULT, false, WindowTheme.DEFAULT))
+                        EditorMode.DEFAULT, false, WindowTheme.SYSTEM))
                 .isEqualTo(Preferences.defaults());
     }
 
@@ -207,6 +209,23 @@ class SettingsTest {
                         "startup.reopen-last-book=true", "editor.font-size=20", "preview.font-size=14",
                         "spelling.enabled=false", "spelling.strict=true", "editor.highlight-repetitions=false",
                         "editor.mode=advanced", "editor.line-numbers=true", "appearance.theme=high_contrast");
+    }
+
+    @ParameterizedTest
+    @EnumSource(WindowTheme.class)
+    void everyWindowThemeIsReadBackAsSaved(WindowTheme theme) {
+        settings().savePreferences(new Preferences(false, "en-US", "", PreviewTheme.DEFAULT, 16, 16, true, false, true,
+                EditorMode.DEFAULT, false, theme));
+
+        assertThat(settings().preferences().windowTheme()).isEqualTo(theme);
+    }
+
+    @Test
+    void theDarkThemesKeepTheNamesTheyWereSavedUnder() throws IOException {
+        Files.createDirectories(folder().path());
+        Files.writeString(folder().path().resolve(Settings.FILE), "appearance.theme=default\n");
+
+        assertThat(settings().preferences().windowTheme()).isEqualTo(WindowTheme.DEFAULT);
     }
 
     @Test

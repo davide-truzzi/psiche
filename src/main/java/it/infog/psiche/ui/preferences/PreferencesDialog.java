@@ -124,8 +124,8 @@ public final class PreferencesDialog {
         Label lineNumbersHint = Controls.hint("Otherwise, hold Alt to see them (Option on macOS).");
         Label repetitionsHint = Controls.hint("Shows where the selected word, or the one being written, comes back.");
         Label newBooksHint = Controls.hint("A book's own language and authors are in Book properties.");
-        Label windowThemeHint = Controls.hint("High contrast makes buttons, borders and grey text easier to read on "
-                + "a dim screen.");
+        Label windowThemeHint = Controls.hint("System follows your desktop's light or dark setting. High contrast "
+                + "makes buttons, borders and grey text easier to read on a dim screen.");
         Button changePassword = new Button("Change");
         changePassword.setMinWidth(Region.USE_PREF_SIZE);
         changePassword.setDisable(!keychain.exists());
