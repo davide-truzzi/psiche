@@ -1,5 +1,6 @@
 package it.infog.psiche.ui.notes.card;
 
+import it.infog.psiche.notes.NoteStore;
 import it.infog.psiche.notes.model.enums.FileKind;
 import it.infog.psiche.ui.common.FileLabels;
 
@@ -20,8 +21,9 @@ import java.nio.file.Path;
 /**
  * The file a note carries, at the bottom of its card: an image by a picture of it as wide as the card, a PDF by a small
  * picture of its first page beside its name and size, once the board has them; any other file by an icon of its kind,
- * its name and its size; a file gone from disk as missing; a
- * file still being copied by its progress. A double-click opens it.
+ * its name and its size; a file gone from disk as missing; a file still being copied by its progress. A double-click
+ * opens it. In a book whose notes go into Git, a file too large for Git says so: "On this computer only" where it is,
+ * "On another computer" where it never came, in place of missing.
  */
 final class AttachmentView extends VBox {
 
@@ -31,12 +33,20 @@ final class AttachmentView extends VBox {
 
     private final Path file;
     private final FileKind kind;
+    private final long recordedSize;
+    private final boolean notesSynchronized;
 
-    /** @param open opens the file in the system's default program */
-    AttachmentView(Path file, Runnable open) {
+    /**
+     * @param recordedSize      the file's size when it was attached, as the note keeps it; -1 if not known
+     * @param notesSynchronized true if the book's notes go into Git
+     * @param open              opens the file in the system's default program
+     */
+    AttachmentView(Path file, long recordedSize, boolean notesSynchronized, Runnable open) {
 
         this.file = file;
         this.kind = FileKind.of(file);
+        this.recordedSize = recordedSize;
+        this.notesSynchronized = notesSynchronized;
 
         getStyleClass().add("note-attachment");
         setOnMouseClicked(event -> {
@@ -69,7 +79,7 @@ final class AttachmentView extends VBox {
 
         if (kind == FileKind.PDF) {
             view.setFitHeight(COVER_HEIGHT);
-            getChildren().setAll(fileRow(view, fileLabel(shortName() + "\n" + size()), Pos.BOTTOM_LEFT));
+            getChildren().setAll(fileRow(view, fileLabel(shortName() + "\n" + sizeAndPlace()), Pos.BOTTOM_LEFT));
             return;
         }
 
@@ -90,15 +100,32 @@ final class AttachmentView extends VBox {
         getChildren().setAll(label, bar);
     }
 
-    /** An icon of the file's kind, or of a missing file, beside its name and its size. */
+    /**
+     * An icon of the file's kind beside its name and its size; a missing file's icon and "File missing", or, for one
+     * too large for Git that stayed on another computer, its kind's icon and where it is.
+     */
     private void showFile() {
 
-        boolean exists = Files.exists(file);
-        Label name = fileLabel(shortName() + "\n" + (exists ? size() : "File missing"));
-        if (!exists)
-            name.getStyleClass().add("note-file-missing");
+        if (Files.exists(file)) {
+            getChildren().setAll(fileRow(FileIcons.of(kind), fileLabel(shortName() + "\n" + sizeAndPlace()),
+                    Pos.CENTER_LEFT));
+            return;
+        }
 
-        getChildren().setAll(fileRow(exists ? FileIcons.of(kind) : FileIcons.missing(), name, Pos.CENTER_LEFT));
+        boolean elsewhere = notesSynchronized && recordedSize > NoteStore.GIT_FILE_LIMIT;
+        Label name = fileLabel(shortName() + "\n" + (elsewhere
+                ? "On another computer · " + FileLabels.readableSize(recordedSize)
+                : "File missing"));
+        name.getStyleClass().add(elsewhere ? "note-file-elsewhere" : "note-file-missing");
+        getChildren().setAll(fileRow(elsewhere ? FileIcons.of(kind) : FileIcons.missing(), name, Pos.CENTER_LEFT));
+    }
+
+    /** The file's size, and, if it is too large for Git in a book whose notes go into it, that it stays here. */
+    private String sizeAndPlace() {
+
+        long size = size();
+        String readable = size < 0 ? "" : FileLabels.readableSize(size);
+        return notesSynchronized && size > NoteStore.GIT_FILE_LIMIT ? readable + "\nOn this computer only" : readable;
     }
 
     /** {@code picture}, an icon or a PDF's cover, beside {@code label}. */
@@ -122,12 +149,13 @@ final class AttachmentView extends VBox {
         return FileLabels.shortened(file.getFileName().toString());
     }
 
-    private String size() {
+    /** The file's size in bytes; -1 if it cannot be read. */
+    private long size() {
 
         try {
-            return FileLabels.readableSize(Files.size(file));
+            return Files.size(file);
         } catch (IOException e) {
-            return "";
+            return -1;
         }
     }
 }

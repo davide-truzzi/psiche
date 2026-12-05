@@ -34,7 +34,7 @@ class NoteStoreTest extends BookNotesTest {
 
         assertThat(note.id()).matches("20261101-093000-[0-9a-f]{4}");
         assertThat(store(MORNING).notes("01-alba")).containsExactly(
-                new Note(note.id(), "Marco lies about the letter.\nHe read it.", moved, false, Optional.empty(),
+                new Note(note.id(), "Marco lies about the letter.\nHe read it.", moved, false, Optional.empty(), -1,
                         Optional.empty()));
         assertThat(notesDir().resolve("01-alba").resolve(note.id()))
                 .isDirectoryContaining("glob:**/note.md")
@@ -124,6 +124,7 @@ class NoteStoreTest extends BookNotesTest {
         assertThat(progress).isNotEmpty().endsWith(0L);
         assertThat(store.notes("01-alba")).singleElement().extracting(Note::attachment)
                 .isEqualTo(Optional.of(attached));
+        assertThat(store.notes("01-alba")).singleElement().extracting(Note::attachmentSize).isEqualTo(3_000_000L);
     }
 
     @Test
@@ -169,6 +170,7 @@ class NoteStoreTest extends BookNotesTest {
         store.removeAttachment("01-alba", note.id());
 
         assertThat(store.notes("01-alba")).singleElement().extracting(Note::attachment).isEqualTo(Optional.empty());
+        assertThat(store.notes("01-alba")).singleElement().extracting(Note::attachmentSize).isEqualTo(-1L);
         assertThat(store.detached().orphans(List.of("01-alba"))).singleElement()
                 .extracting(group -> group.notes().getFirst())
                 .satisfies(copy -> assertThat(copy.attachment()).hasValueSatisfying(file -> assertThat(file).exists()));

@@ -39,6 +39,8 @@ final class NoteFolders {
     static final String BOARD_FILE = "board.properties";
     static final Set<String> OWN_FILES = Set.of(TEXT_FILE, PROPERTIES_FILE);
     static final String FILE_KEY = "file";
+    // The size of the note's file when it was attached, for a computer the file stays away from.
+    static final String FILE_SIZE_KEY = "fileSize";
     static final String DUPLICATE_KEY = "duplicateOnImport";
     // Where a pinned note keeps its paragraph's number and opening text.
     static final String PIN_PARAGRAPH_KEY = "pinParagraph";
@@ -65,7 +67,7 @@ final class NoteFolders {
 
             boolean duplicate = Boolean.parseBoolean(properties.getProperty(DUPLICATE_KEY));
             return Optional.of(new Note(folder.getFileName().toString(), text, layout(properties), duplicate,
-                    attachment(folder, properties), pin(properties)));
+                    attachment(folder, properties), (long) number(properties, FILE_SIZE_KEY, -1), pin(properties)));
         } catch (IOException | UncheckedIOException e) {
             log.warn("Skipping the note in {}: it cannot be read", folder, e);
             return Optional.empty();
@@ -103,6 +105,22 @@ final class NoteFolders {
         properties.setProperty("height", String.valueOf(layout.height()));
         properties.setProperty("order", String.valueOf(layout.order()));
         properties.setProperty("color", layout.color().key());
+    }
+
+    /**
+     * Puts in a note's {@code properties} the name and size of the file it carries, or takes them away if it carries
+     * none.
+     */
+    static void putFile(Properties properties, Optional<String> name, long size) {
+
+        if (name.isEmpty()) {
+            properties.remove(FILE_KEY);
+            properties.remove(FILE_SIZE_KEY);
+            return;
+        }
+
+        properties.setProperty(FILE_KEY, name.get());
+        properties.setProperty(FILE_SIZE_KEY, String.valueOf(size));
     }
 
     /** The paragraph a note is pinned to, as its properties hold it; none if they hold no whole pin. */

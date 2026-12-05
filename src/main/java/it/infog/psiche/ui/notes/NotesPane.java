@@ -182,10 +182,13 @@ public final class NotesPane extends StackPane {
     /**
      * Takes the open book's title for the switch, and its state, where the board looked at last is remembered; both
      * {@code null} as the book closes.
+     *
+     * @param notesSynchronized true if the book's notes go into Git, as the cards show for files too large for it
      */
-    public void setBook(String title, BookState state) {
+    public void setBook(String title, BookState state, boolean notesSynchronized) {
 
         this.state = state;
+        board.setNotesSynchronized(notesSynchronized);
         chosen = state == null ? NotesBoard.CHAPTER : state.notesBoard();
         setBookTitle(title);
         counts.clear();

@@ -163,7 +163,7 @@ public final class ChapterContext {
         view.setBook(book, repository, notes);
         Optional<BookProperties> properties = properties(book);
         chapterEditor.places().setBookState(state);
-        notesPane.setBook(properties.map(BookProperties::title).orElse(book.title()), state);
+        notesPane.setBook(properties.map(BookProperties::title).orElse(book.title()), state, book.notesSynchronized());
         notesPane.show(notes, null);
         chapterEditor.hideWelcome();
 
@@ -187,7 +187,7 @@ public final class ChapterContext {
         chapterEditor.places().setBookState(null);
         chapterEditor.showWelcome();
         history.show(null, null);
-        notesPane.setBook(null, null);
+        notesPane.setBook(null, null, false);
         notesPane.show(null, null);
         mediaPane.show(null, null);
 

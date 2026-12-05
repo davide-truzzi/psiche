@@ -8,6 +8,7 @@ import it.infog.psiche.export.model.enums.ExportFormat;
 import it.infog.psiche.git.BookRepository;
 import it.infog.psiche.git.exceptions.GitCommandException;
 import it.infog.psiche.media.ChapterMedia;
+import it.infog.psiche.notes.NoteStore;
 import it.infog.psiche.settings.Keychain;
 import it.infog.psiche.settings.Settings;
 import it.infog.psiche.ui.chapters.ChapterContext;
@@ -310,6 +311,8 @@ public final class BookContext implements AutoCloseable {
         state = BookState.of(book);
         try {
             repository = BookRepository.open(book.root());
+            // Ready before the notes go into Git, which another computer may decide.
+            repository.keepLargeFilesLocal(book.notesDir(), NoteStore.GIT_FILE_LIMIT);
             gitControls.setRepository(repository, identifier());
             gitControls.setAutoSync(state.autoSync());
             statusBar.info("Opened " + book.title());

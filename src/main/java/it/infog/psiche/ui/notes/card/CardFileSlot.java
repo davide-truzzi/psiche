@@ -7,6 +7,7 @@ import javafx.scene.shape.Rectangle;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 
 /**
  * The place under a note's text for the file it carries: the file, or, while one is copied in, how far the copy has
@@ -15,14 +16,21 @@ import java.util.Optional;
 final class CardFileSlot extends VBox {
 
     private final Runnable open;
+    private final BooleanSupplier notesSynchronized;
     private AttachmentView attachment;
+    // The size of the file shown when it was attached, as the note keeps it; -1 if not known.
+    private long recordedSize = -1;
     // Shown in the file's place while a file is copied into the note.
     private AttachmentView copying;
 
-    /** @param open opens the file, on a double-click */
-    CardFileSlot(Runnable open) {
+    /**
+     * @param open              opens the file, on a double-click
+     * @param notesSynchronized tells if the book's notes go into Git, so a file too large for it stays here only
+     */
+    CardFileSlot(Runnable open, BooleanSupplier notesSynchronized) {
 
         this.open = open;
+        this.notesSynchronized = notesSynchronized;
         getStyleClass().add("note-file-slot");
 
         setMinHeight(0);
@@ -38,10 +46,25 @@ final class CardFileSlot extends VBox {
         return Optional.ofNullable(attachment).map(AttachmentView::file);
     }
 
-    /** Shows {@code file}, or nothing, in place of what was shown, a copy in progress included. */
+    /**
+     * Shows {@code file}, or nothing, in place of what was shown, a copy in progress included; the size recorded for
+     * the file shown stays if it is the same file.
+     */
     void setFile(Optional<Path> file) {
 
-        attachment = file.map(path -> new AttachmentView(path, open)).orElse(null);
+        setFile(file, file.equals(file()) ? recordedSize : -1);
+    }
+
+    /**
+     * Shows {@code file}, or nothing, in place of what was shown, a copy in progress included.
+     *
+     * @param recordedSize the file's size when it was attached, as the note keeps it; -1 if not known
+     */
+    void setFile(Optional<Path> file, long recordedSize) {
+
+        this.recordedSize = recordedSize;
+        boolean synced = notesSynchronized.getAsBoolean();
+        attachment = file.map(path -> new AttachmentView(path, recordedSize, synced, open)).orElse(null);
         copying = null;
         getChildren().setAll(file.isPresent() ? List.of(attachment) : List.of());
     }
@@ -62,7 +85,7 @@ final class CardFileSlot extends VBox {
     void showCopying(String name, double done) {
 
         if (copying == null) {
-            copying = new AttachmentView(Path.of(name), () -> {});
+            copying = new AttachmentView(Path.of(name), -1, false, () -> {});
             getChildren().setAll(copying);
         }
         copying.showProgress(name, done);

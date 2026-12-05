@@ -71,6 +71,9 @@ public final class NoteCard extends VBox {
         /** What the card can do with its note's file. */
         NoteFileActions files();
 
+        /** True if the book's notes go into Git, so a file too large for it stays on this computer only. */
+        boolean notesSynchronized();
+
         /** Shows {@code items} as the board's one menu, closing any other, at a point on the screen. */
         void showMenu(NoteCard card, List<MenuItem> items, double screenX, double screenY);
     }
@@ -110,7 +113,7 @@ public final class NoteCard extends VBox {
         this.board = board;
         this.order = note.layout().order();
         this.drag = new CardDrag(this, board);
-        this.fileSlot = new CardFileSlot(() -> board.files().open(this));
+        this.fileSlot = new CardFileSlot(() -> board.files().open(this), board::notesSynchronized);
 
         text.setText(note.text());
         text.setWrapText(true);
@@ -131,7 +134,7 @@ public final class NoteCard extends VBox {
         drag.moveBy(band);
         setDuplicateOnImport(note.duplicateOnImport());
 
-        setAttachment(note.attachment());
+        fileSlot.setFile(note.attachment(), note.attachmentSize());
 
         // The text takes the room the file leaves; in a note made small, the text gives way first, then the file.
         text.setMinHeight(TEXT_MIN_HEIGHT);

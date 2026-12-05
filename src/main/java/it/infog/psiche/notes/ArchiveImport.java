@@ -31,13 +31,13 @@ import static it.infog.psiche.common.SafeFiles.copy;
 import static it.infog.psiche.common.SafeFiles.deleteTree;
 import static it.infog.psiche.common.SafeFiles.move;
 import static it.infog.psiche.notes.NoteFolders.DUPLICATE_KEY;
-import static it.infog.psiche.notes.NoteFolders.FILE_KEY;
 import static it.infog.psiche.notes.NoteFolders.PROPERTIES_FILE;
 import static it.infog.psiche.notes.NoteFolders.TEXT_FILE;
 import static it.infog.psiche.notes.NoteFolders.attachmentName;
 import static it.infog.psiche.notes.NoteFolders.layout;
 import static it.infog.psiche.notes.NoteFolders.pin;
 import static it.infog.psiche.notes.NoteFolders.putLayout;
+import static it.infog.psiche.notes.NoteFolders.putFile;
 import static it.infog.psiche.notes.NoteFolders.putPin;
 import static it.infog.psiche.notes.NoteFolders.readNote;
 import static it.infog.psiche.notes.NoteFolders.readNotes;
@@ -255,8 +255,7 @@ final class ArchiveImport {
             putLayout(properties, kept);
             putPin(properties, keptPin);
             if (contentTaken)
-                file.ifPresentOrElse(name -> properties.setProperty(FILE_KEY, name),
-                        () -> properties.remove(FILE_KEY));
+                putFile(properties, file, theirs.fileSize());
         });
         prints.remember(note.id(), theirContent, theirLayoutPrint);
 

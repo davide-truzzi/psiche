@@ -1,5 +1,6 @@
 package it.infog.psiche.ui.notes;
 
+import it.infog.psiche.notes.NoteStore;
 import it.infog.psiche.ui.common.ErrorReporter;
 import it.infog.psiche.ui.common.StatusBar;
 import it.infog.psiche.ui.notes.card.NoteCard;
@@ -10,6 +11,7 @@ import javafx.scene.input.Clipboard;
 import javafx.stage.FileChooser;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -132,7 +134,10 @@ final class CardFiles implements NoteFileActions {
             card.setPrefHeight(Math.min(WITH_FILE_HEIGHT, BoardViewport.BOARD_HEIGHT - card.getLayoutY()));
             board.layoutChanged(card);
         }
-        statusBar.info("Attached " + copy.getFileName());
+        statusBar.info(staysHere(copy)
+                ? "Attached %s. It is over %d MB, so it stays on this computer: Export notes takes it to another"
+                        .formatted(copy.getFileName(), NoteStore.GIT_FILE_LIMIT_MB)
+                : "Attached " + copy.getFileName());
         if (replaced)
             board.binned();
     }
@@ -143,6 +148,16 @@ final class CardFiles implements NoteFileActions {
         card.setAttachment(card.attachment());
         repicture(card);
         errors.report("Cannot attach " + name, failure);
+    }
+
+    /** True if {@code file} is too large for Git, in a book whose notes go into it, so it stays on this computer. */
+    private boolean staysHere(Path file) {
+
+        try {
+            return board.notesSynchronized() && Files.size(file) > NoteStore.GIT_FILE_LIMIT;
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     private void repicture(NoteCard card) {

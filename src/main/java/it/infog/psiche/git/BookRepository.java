@@ -58,6 +58,8 @@ public final class BookRepository implements AutoCloseable {
     private final BookHistory history;
     private final BookRemote remote;
     private final GitIgnore gitignore;
+    // Set as the book opens, then read on the Git thread.
+    private volatile LocalExclusions exclusions;
 
     public BookRepository(Git git) {
 
@@ -111,6 +113,7 @@ public final class BookRepository implements AutoCloseable {
         if (message == null || message.isBlank()) {
             throw new IllegalArgumentException("Commit message must not be blank");
         }
+        refreshExclusions();
         stageAll();
         try {
             return commitOf(git.commit().setMessage(message.strip()).setAllowEmpty(false).call());
@@ -130,6 +133,7 @@ public final class BookRepository implements AutoCloseable {
      */
     public Commit commitOnly(String message, List<Path> files) {
 
+        refreshExclusions();
         // A path Git never knew, such as the images folder of a chapter that has none, would fail the commit.
         List<Path> known = files.stream().filter(file -> Files.exists(file) || isCommitted(file)).toList();
         if (known.isEmpty())
@@ -213,6 +217,16 @@ public final class BookRepository implements AutoCloseable {
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot read the last commit of " + file, e);
         }
+    }
+
+    /**
+     * Keeps the files of {@code folder} larger than {@code limit} bytes out of Git on this computer, from now on: every
+     * commit, and every look at what is not committed, first lists them in the repository's own {@code info/exclude},
+     * never committed, and takes any Git tracks out of the index, leaving them on disk; see {@link LocalExclusions}.
+     */
+    public void keepLargeFilesLocal(Path folder, long limit) {
+
+        exclusions = new LocalExclusions(git, folder, limit);
     }
 
     /** What the book's commits recorded: a chapter's history, the deleted chapters, a file as a commit left it. */
@@ -341,6 +355,7 @@ public final class BookRepository implements AutoCloseable {
     /** @throws GitCommandException if the status cannot be read */
     Status status() {
 
+        refreshExclusions();
         try {
             return git.status().call();
         } catch (GitAPIException e) {
@@ -358,6 +373,14 @@ public final class BookRepository implements AutoCloseable {
     private static Commit commitOf(RevCommit commit) {
 
         return new Commit(shortId(commit), commit.getShortMessage());
+    }
+
+    /** Brings {@code info/exclude} in step with the large files on disk, if the book keeps any out of Git. */
+    private void refreshExclusions() {
+
+        LocalExclusions current = exclusions;
+        if (current != null)
+            current.refresh();
     }
 
     /** Equivalent of {@code git add --all}: stages new, modified and deleted files. */

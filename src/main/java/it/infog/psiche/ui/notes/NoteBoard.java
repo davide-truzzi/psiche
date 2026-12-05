@@ -55,6 +55,7 @@ final class NoteBoard extends Pane implements NoteCard.Board {
     private final ReadOnlyBooleanWrapper duplicates = new ReadOnlyBooleanWrapper();
     // The board's one right-click menu, so two are never open at once.
     private final ContextMenu menu = new ContextMenu();
+    private boolean notesSynchronized;
 
     // Runs once something has gone to Detached notes: a note, or a file the note no longer carries.
     private Runnable onBinned = () -> {};
@@ -275,6 +276,18 @@ final class NoteBoard extends Pane implements NoteCard.Board {
     public NoteFileActions files() {
 
         return files;
+    }
+
+    @Override
+    public boolean notesSynchronized() {
+
+        return notesSynchronized;
+    }
+
+    /** Whether the book's notes go into Git; the cards shown already keep what they showed until the board reloads. */
+    void setNotesSynchronized(boolean notesSynchronized) {
+
+        this.notesSynchronized = notesSynchronized;
     }
 
     // New notes

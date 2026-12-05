@@ -29,12 +29,12 @@ import static it.infog.psiche.common.SafeFiles.copy;
 import static it.infog.psiche.common.SafeFiles.move;
 import static it.infog.psiche.notes.NoteFolders.BOARD_FILE;
 import static it.infog.psiche.notes.NoteFolders.DUPLICATE_KEY;
-import static it.infog.psiche.notes.NoteFolders.FILE_KEY;
 import static it.infog.psiche.notes.NoteFolders.OWN_FILES;
 import static it.infog.psiche.notes.NoteFolders.PROPERTIES_FILE;
 import static it.infog.psiche.notes.NoteFolders.TEXT_FILE;
 import static it.infog.psiche.notes.NoteFolders.moveNotes;
 import static it.infog.psiche.notes.NoteFolders.number;
+import static it.infog.psiche.notes.NoteFolders.putFile;
 import static it.infog.psiche.notes.NoteFolders.putLayout;
 import static it.infog.psiche.notes.NoteFolders.putPin;
 import static it.infog.psiche.notes.NoteFolders.readNote;
@@ -70,6 +70,13 @@ public final class NoteStore {
     public static final List<String> SYNCHRONIZED_GIT_IGNORE = List.of(
             "notes/*/" + NoteFolders.BOARD_FILE,
             "notes/**/.*");
+    /**
+     * The largest file a note may carry into Git, in megabytes: a larger one stays on the computer it was attached
+     * on, as hosts refuse big files (GitHub at 100 MB) and Git keeps every version of a file for good.
+     */
+    public static final int GIT_FILE_LIMIT_MB = 50;
+    /** {@link #GIT_FILE_LIMIT_MB} in bytes. */
+    public static final long GIT_FILE_LIMIT = GIT_FILE_LIMIT_MB * 1024L * 1024;
 
     private static final DateTimeFormatter ID_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
     // Where a board was last looked at, in its properties.
@@ -137,7 +144,7 @@ public final class NoteStore {
 
         writeAtomically(folder.resolve(TEXT_FILE), "");
         saveLayout(chapter, id, layout);
-        return new Note(id, "", layout, false, Optional.empty(), Optional.empty());
+        return new Note(id, "", layout, false, Optional.empty(), -1, Optional.empty());
     }
 
     /**
@@ -205,13 +212,16 @@ public final class NoteStore {
         binFile(chapter, id);
 
         Path target = folder.resolve(attachmentName(file.getFileName().toString()));
+        long size;
         try (InputStream in = Files.newInputStream(file)) {
-            copy(in, Files.size(file), target, progress);
+            size = Files.size(file);
+            copy(in, size, target, progress);
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot copy " + file + " into the note", e);
         }
 
-        updateProperties(folder, properties -> properties.setProperty(FILE_KEY, target.getFileName().toString()));
+        Optional<String> name = Optional.of(target.getFileName().toString());
+        updateProperties(folder, properties -> putFile(properties, name, size));
         return target;
     }
 
@@ -219,7 +229,7 @@ public final class NoteStore {
     public void removeAttachment(String chapter, String id) {
 
         binFile(chapter, id);
-        updateProperties(noteFolder(chapter, id), properties -> properties.remove(FILE_KEY));
+        updateProperties(noteFolder(chapter, id), properties -> putFile(properties, Optional.empty(), -1));
     }
 
     /** Moves the note's file, if it has one on disk, to a copy of the note in Detached notes. */

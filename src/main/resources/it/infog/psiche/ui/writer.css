@@ -1856,6 +1856,11 @@
     -fx-text-fill: -red-ink;
 }
 
+/* A file too large for Git, which stayed on the computer it was attached on: not lost, so not in red. */
+.note-file-elsewhere {
+    -fx-text-fill: -graphite;
+}
+
 .file-icon {
     -fx-fill: transparent;
     -fx-stroke: -ink;
