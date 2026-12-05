@@ -6,6 +6,7 @@ import it.infog.psiche.git.exceptions.RemoteStateException;
 import it.infog.psiche.git.exceptions.UncommittedWorkException;
 import it.infog.psiche.git.model.Conflict;
 import it.infog.psiche.git.model.SyncReport;
+import it.infog.psiche.git.model.UntrackedFolder;
 import it.infog.psiche.git.model.enums.RemoteState;
 import it.infog.psiche.settings.model.Credentials;
 
@@ -28,10 +29,12 @@ import org.eclipse.jgit.revwalk.filter.RevFilter;
 import org.eclipse.jgit.treewalk.CanonicalTreeParser;
 import org.eclipse.jgit.treewalk.EmptyTreeIterator;
 import org.eclipse.jgit.treewalk.TreeWalk;
+import org.eclipse.jgit.treewalk.filter.PathFilter;
 import org.eclipse.jgit.treewalk.filter.TreeFilter;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -40,7 +43,9 @@ import java.util.Optional;
 
 /**
  * Synchronize: brings in what the book's remote has that the book lacks, merges it as {@link BookMerge} does, and
- * sends the book's own revisions, in one go, on branch {@code main}. Work that is not committed blocks it.
+ * sends the book's own revisions, in one go, on branch {@code main}. Work that is not committed blocks it, but for the
+ * files of an {@link UntrackedFolder}, which this computer keeps outside Git while the remote's revisions track them:
+ * that folder is set aside, and brought back merged.
  */
 final class Synchronization {
 
@@ -51,11 +56,13 @@ final class Synchronization {
 
     private final BookRepository book;
     private final Repository repository;
+    private final Optional<UntrackedFolder> untracked;
 
-    Synchronization(BookRepository book, Repository repository) {
+    Synchronization(BookRepository book, Repository repository, Optional<UntrackedFolder> untracked) {
 
         this.book = book;
         this.repository = repository;
+        this.untracked = untracked;
     }
 
     /**
@@ -190,16 +197,25 @@ final class Synchronization {
 
         List<Path> changed = changedFiles(current, target);
 
-        //the folder first: if a file cannot be written, main stays where it was
-        checkout(current, target, true);
+        //this computer's own files out of the way of those the remote's revisions bring in
+        Optional<UntrackedFolder> setAside = untracked.isPresent() && inTheWay(untracked.get(), current, target)
+                ? untracked
+                : Optional.empty();
+        setAside.ifPresent(folder -> folder.setAside().run());
+        try {
+            //the folder first: if a file cannot be written, main stays where it was
+            checkout(current, target, true);
 
-        RefUpdate update = repository.updateRef(MAIN);
-        update.setNewObjectId(target);
-        update.setExpectedOldObjectId(current == null ? ObjectId.zeroId() : current);
-        update.setRefLogMessage("synchronize: " + target.getShortMessage(), false);
-        RefUpdate.Result result = update.update();
-        if (result != RefUpdate.Result.NEW && result != RefUpdate.Result.FAST_FORWARD)
-            throw new GitCommandException("Cannot move the book to the remote's revisions (%s)".formatted(result));
+            RefUpdate update = repository.updateRef(MAIN);
+            update.setNewObjectId(target);
+            update.setExpectedOldObjectId(current == null ? ObjectId.zeroId() : current);
+            update.setRefLogMessage("synchronize: " + target.getShortMessage(), false);
+            RefUpdate.Result result = update.update();
+            if (result != RefUpdate.Result.NEW && result != RefUpdate.Result.FAST_FORWARD)
+                throw new GitCommandException("Cannot move the book to the remote's revisions (%s)".formatted(result));
+        } finally {
+            setAside.ifPresent(folder -> folder.bringBack().run());
+        }
 
         return changed;
     }
@@ -244,6 +260,37 @@ final class Synchronization {
         }
 
         return changed;
+    }
+
+    /**
+     * True if {@code target} brings in a file of {@code untracked}'s folder that {@code current} does not have, Git
+     * does not track, and is on disk: this computer's own, which a checkout would refuse to write over.
+     */
+    private boolean inTheWay(UntrackedFolder untracked, RevCommit current, RevCommit target) throws IOException {
+
+        Path folder = untracked.folder();
+        if (!Files.isDirectory(folder))
+            return false;
+
+        String prefix = BookRepository.repositoryPath(repository, folder);
+        DirCache index = repository.readDirCache();
+        try (ObjectReader reader = repository.newObjectReader(); TreeWalk tree = new TreeWalk(reader)) {
+            if (current == null)
+                tree.addTree(new EmptyTreeIterator());
+            else
+                tree.addTree(new CanonicalTreeParser(null, reader, current.getTree()));
+            tree.addTree(target.getTree());
+            tree.setRecursive(true);
+            tree.setFilter(PathFilter.create(prefix));
+            while (tree.next()) {
+                String path = tree.getPathString();
+                boolean brought = tree.getRawMode(0) == 0 && tree.getRawMode(1) != 0;
+                if (brought && index.findEntry(path) < 0 && Files.exists(file(path)))
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     /** The last commit both {@code ours} and {@code theirs} come from. */

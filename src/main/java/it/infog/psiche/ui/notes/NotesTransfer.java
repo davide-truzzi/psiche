@@ -5,6 +5,7 @@ import it.infog.psiche.book.model.BookProperties;
 import it.infog.psiche.common.CopyProgress;
 import it.infog.psiche.notes.NoteStore;
 import it.infog.psiche.notes.NotesArchive;
+import it.infog.psiche.notes.NotesSetAside;
 import it.infog.psiche.notes.model.ImportReport;
 import it.infog.psiche.notes.model.NotesManifest;
 import it.infog.psiche.ui.common.Dialogs;
@@ -21,6 +22,7 @@ import javafx.stage.Window;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -236,6 +238,27 @@ public final class NotesTransfer {
             new NotesArchive(store).keepFingerprintsApart();
             return store;
         }, ready -> then.run(), "Cannot ready the notes for Git");
+    }
+
+    /** True if the open book's notes go into Git, as the board was last told. */
+    public boolean notesSynchronized() {
+
+        return notesPane.notesSynchronized();
+    }
+
+    /**
+     * What sets the notes of {@code book}, the open one, out of the way of Synchronize, and brings them back merged,
+     * beside the book's folder; empty if its properties cannot be read.
+     */
+    public Optional<NotesSetAside> setAsideForSync(BookFolder book) {
+
+        NoteStore store = notesPane.thread().store();
+        if (store == null)
+            return Optional.empty();
+
+        return properties(book, "Cannot read the book properties").map(properties -> new NotesSetAside(store,
+                book.root().getParent(), Dialogs.fileName(properties.title()) + " - notes before synchronizing ",
+                manifest(properties), Clock.systemDefaultZone()));
     }
 
     // Both

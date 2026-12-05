@@ -4,6 +4,7 @@ import it.infog.psiche.git.BookRepository;
 import it.infog.psiche.git.GitIgnore;
 import it.infog.psiche.git.RemoteAddresses;
 import it.infog.psiche.git.exceptions.GitCommandException;
+import it.infog.psiche.git.exceptions.NothingToCommitException;
 import it.infog.psiche.git.model.Commit;
 import it.infog.psiche.git.model.RemoteAddress;
 import it.infog.psiche.git.model.SyncReport;
@@ -159,6 +160,30 @@ public final class GitControls extends HBox {
     public void leave(Runnable then) {
 
         synchronizer.leave(then);
+    }
+
+    /**
+     * Records the changes in {@code files} that the workspace has just brought about, such as this computer's notes
+     * joining those another put into Git, as a commit of its own with {@code message}, as {@link #commitChange} does;
+     * nothing, not even a word in the status bar, if none of them changed.
+     */
+    public void commitChangeIfAny(String message, List<Path> files) {
+
+        run("Commit", repo -> {
+            try {
+                return Optional.of(repo.commitOnly(message, files));
+            } catch (NothingToCommitException e) {
+                return Optional.<Commit>empty();
+            }
+        }, commit -> {
+            if (commit.isEmpty()) {
+                statusBar.info("");
+                return;
+            }
+
+            committed(commit.get());
+            synchronizer.afterCommit();
+        });
     }
 
     /**

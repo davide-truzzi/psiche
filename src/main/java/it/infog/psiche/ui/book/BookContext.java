@@ -7,8 +7,10 @@ import it.infog.psiche.book.model.enums.PageMeasure;
 import it.infog.psiche.export.model.enums.ExportFormat;
 import it.infog.psiche.git.BookRepository;
 import it.infog.psiche.git.exceptions.GitCommandException;
+import it.infog.psiche.git.model.UntrackedFolder;
 import it.infog.psiche.media.ChapterMedia;
 import it.infog.psiche.notes.NoteStore;
+import it.infog.psiche.notes.NotesSetAside;
 import it.infog.psiche.settings.Keychain;
 import it.infog.psiche.settings.Settings;
 import it.infog.psiche.ui.chapters.ChapterContext;
@@ -56,6 +58,7 @@ public final class BookContext implements AutoCloseable {
             + "Choose that folder, or any folder inside it.";
     private static final ButtonType CHOOSE_AGAIN = new ButtonType("Choose again", ButtonData.OK_DONE);
     private static final String SYNCHRONIZE_NOTES = "Synchronize notes";
+    private static final String BRING_IN_NOTES = "Bring this computer's notes into Git";
 
     private final Label bookTitle = new Label(NO_BOOK);
     private final ReadOnlyBooleanWrapper bookOpen = new ReadOnlyBooleanWrapper();
@@ -80,6 +83,7 @@ public final class BookContext implements AutoCloseable {
     private BookFolder book;
     private BookRepository repository;
     private BookState state;
+    private NotesSetAside notesAside;
 
     /**
      * @param onOpened runs each time a book has opened, to reveal its parts
@@ -114,6 +118,7 @@ public final class BookContext implements AutoCloseable {
         statusBar.setOnPageMeasureChosen(this::choosePageMeasure);
         // An empty book that took its remote's is another book now: open it again, from its new files.
         gitControls.setOnBookTaken(() -> openBook(book.root()));
+        chapters.setOnSynchronized(this::synchronizedNotes);
     }
 
     /** The open book's title, for the toolbar. */
@@ -335,6 +340,10 @@ public final class BookContext implements AutoCloseable {
         if (repository != null && opened.notesSynchronized())
             notesTransfer.readyForGit(() -> gitControls.track(NoteStore.GIT_IGNORE, NoteStore.SYNCHRONIZED_GIT_IGNORE,
                     opened.notesDir(), SYNCHRONIZE_NOTES));
+        // Another computer may put the notes into Git: this computer's own then make way, and come back merged.
+        notesAside = repository == null ? null : notesTransfer.setAsideForSync(opened).orElse(null);
+        if (notesAside != null)
+            repository.clearTheWay(new UntrackedFolder(opened.notesDir(), notesAside::setAside, notesAside::bringBack));
         settings.bookOpened(book.root());
         onOpened.run();
         // After the commits above, on the Git thread, so a Synchronize it leads to finds them made.
@@ -481,6 +490,30 @@ public final class BookContext implements AutoCloseable {
     }
 
     /** Asks for a book's folder, starting in {@code start}, and opens the book it belongs to. */
+    /**
+     * After a Synchronize: tells the author once if this computer's notes made way for those another computer put
+     * into Git, and were merged with them; and, if that computer has just started to synchronize the notes, readies
+     * this computer's and commits them, so they travel too.
+     */
+    private void synchronizedNotes() {
+
+        if (book == null || repository == null)
+            return;
+
+        Optional<Path> backup = notesAside == null ? Optional.empty() : notesAside.takeBackup();
+        backup.ifPresent(zip -> Dialogs.inform(window.get(), "Notes merged",
+                ("Another computer has started to synchronize this book's notes. This computer's notes are merged "
+                        + "with them: a note changed on both computers is kept twice, the other version beside it "
+                        + "with a red band.\n\nThis computer's notes as they were are in \"%s\", next to the "
+                        + "book's folder.").formatted(zip.getFileName())));
+
+        if (!book.notesSynchronized() || notesTransfer.notesSynchronized())
+            return;
+
+        BookFolder synced = book;
+        notesTransfer.readyForGit(() -> gitControls.commitChangeIfAny(BRING_IN_NOTES, List.of(synced.notesDir())));
+    }
+
     private void chooseBookFrom(Path start) {
 
         Dialogs.chooseDirectory(window.get(), CHOOSE_TITLE, start).ifPresent(this::openChosen);

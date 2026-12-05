@@ -18,8 +18,10 @@ import org.eclipse.jgit.transport.RemoteRefUpdate;
 import org.eclipse.jgit.treewalk.TreeWalk;
 
 import it.infog.psiche.git.exceptions.GitCommandException;
+import it.infog.psiche.git.exceptions.NothingToCommitException;
 import it.infog.psiche.git.model.Commit;
 import it.infog.psiche.git.model.SyncReport;
+import it.infog.psiche.git.model.UntrackedFolder;
 import it.infog.psiche.git.model.enums.RemoteState;
 import it.infog.psiche.settings.model.Credentials;
 
@@ -60,6 +62,7 @@ public final class BookRepository implements AutoCloseable {
     private final GitIgnore gitignore;
     // Set as the book opens, then read on the Git thread.
     private volatile LocalExclusions exclusions;
+    private volatile Optional<UntrackedFolder> untracked = Optional.empty();
 
     public BookRepository(Git git) {
 
@@ -118,7 +121,7 @@ public final class BookRepository implements AutoCloseable {
         try {
             return commitOf(git.commit().setMessage(message.strip()).setAllowEmpty(false).call());
         } catch (EmptyCommitException e) {
-            throw new GitCommandException("Nothing to commit: no changes since the last commit", e);
+            throw new NothingToCommitException(e);
         } catch (GitAPIException e) {
             throw new GitCommandException("git commit failed: " + e.getMessage(), e);
         }
@@ -137,7 +140,7 @@ public final class BookRepository implements AutoCloseable {
         // A path Git never knew, such as the images folder of a chapter that has none, would fail the commit.
         List<Path> known = files.stream().filter(file -> Files.exists(file) || isCommitted(file)).toList();
         if (known.isEmpty())
-            throw new GitCommandException("Nothing to commit: no changes since the last commit");
+            throw new NothingToCommitException();
 
         List<String> paths = known.stream().map(this::repositoryPath).toList();
         try {
@@ -151,7 +154,7 @@ public final class BookRepository implements AutoCloseable {
             paths.forEach(commit::setOnly);
             return commitOf(commit.call());
         } catch (EmptyCommitException e) {
-            throw new GitCommandException("Nothing to commit: no changes since the last commit", e);
+            throw new NothingToCommitException(e);
         } catch (GitAPIException | JGitInternalException e) {
             throw new GitCommandException("git commit failed: " + e.getMessage(), e);
         }
@@ -229,6 +232,15 @@ public final class BookRepository implements AutoCloseable {
         exclusions = new LocalExclusions(git, folder, limit);
     }
 
+    /**
+     * Lets Synchronize bring in files of {@code untracked}'s folder where this computer has its own outside Git: they
+     * are set aside first, then brought back merged; see {@link UntrackedFolder}.
+     */
+    public void clearTheWay(UntrackedFolder untracked) {
+
+        this.untracked = Optional.of(untracked);
+    }
+
     /** What the book's commits recorded: a chapter's history, the deleted chapters, a file as a commit left it. */
     public BookHistory history() {
 
@@ -260,7 +272,7 @@ public final class BookRepository implements AutoCloseable {
      */
     public SyncReport synchronize(Optional<Credentials> credentials, Duration timeout) {
 
-        return new Synchronization(this, git.getRepository()).run(credentials, timeout);
+        return new Synchronization(this, git.getRepository(), untracked).run(credentials, timeout);
     }
 
     /**
@@ -276,7 +288,7 @@ public final class BookRepository implements AutoCloseable {
      */
     public RemoteState checkRemote(Optional<Credentials> credentials, Duration timeout) {
 
-        return new Synchronization(this, git.getRepository()).check(credentials, timeout);
+        return new Synchronization(this, git.getRepository(), untracked).check(credentials, timeout);
     }
 
     /**
@@ -290,7 +302,7 @@ public final class BookRepository implements AutoCloseable {
      */
     public String adopt(Optional<Credentials> credentials) {
 
-        return new Synchronization(this, git.getRepository()).adopt(credentials);
+        return new Synchronization(this, git.getRepository(), untracked).adopt(credentials);
     }
 
     /**

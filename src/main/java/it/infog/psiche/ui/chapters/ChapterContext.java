@@ -73,6 +73,7 @@ public final class ChapterContext {
     private BookFolder book;
     private BookRepository repository;
     private NoteStore notes;
+    private Runnable onSynchronized = () -> {};
 
     /**
      * @param bookCountsShown    true to show the book's counts under the chapter list open, false collapsed
@@ -136,8 +137,10 @@ public final class ChapterContext {
         chapterEditor.links().setChapters(chapterList::getItems, chapterList.getSelectionModel()::select);
         preview.setOnLink(chapterEditor.links()::follow);
         chapterEditor.links().setOnChecked(() -> followEditor(chapterEditor.text()));
-        gitControls.setSynchronization(chapterEditor::hasUnsavedChanges,
-                report -> view.synchronizedBook(report, this::refresh, chapterList::getItems));
+        gitControls.setSynchronization(chapterEditor::hasUnsavedChanges, report -> {
+            view.synchronizedBook(report, this::refresh, chapterList::getItems);
+            onSynchronized.run();
+        });
     }
 
     /**
@@ -205,6 +208,12 @@ public final class ChapterContext {
         detached.check();
         revisions.show(null);
         chapterEditor.setBookLanguage(null);
+    }
+
+    /** Runs {@code action} on the FX thread after each Synchronize, once the book is shown as it left it. */
+    public void setOnSynchronized(Runnable action) {
+
+        onSynchronized = action;
     }
 
     /**
