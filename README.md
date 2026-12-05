@@ -26,7 +26,8 @@ books, and expect things to change before 1.0. What each release brings is in [C
   spell checking (English, Italian, French, Spanish, German, Portuguese), repeated words highlighted as you type, and
   word and page counts for the chapter and the whole book.
 - **Keep notes** on a board of post-its for each chapter and one for the whole book, with files attached, and pin a
-  note to the paragraph it is about.
+  note to the paragraph it is about. Notes stay on your computer, or, book by book, go into its history and travel
+  with Synchronize.
 - **Keep every version.** Commit with a short message; the History tab shows each version of a chapter as tracked
   changes, and restores it in one click. Deleted chapters can be brought back.
 - **Work on several computers** by synchronizing the book with a repository on GitHub, GitLab or a USB drive, or move
@@ -72,7 +73,7 @@ sends over the network: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
 my-book/
 ├── chapters/     ← one Markdown file per chapter, ordered by name: 01-departure.md, 02-the-crossing.md…
 ├── media/        ← the book's properties, cover, ebook stylesheet, and each chapter's images
-├── notes/        ← the notes, kept out of Git
+├── notes/        ← the notes, kept out of Git unless the book synchronizes them
 └── .git/         ← the book's own history
 ```
 

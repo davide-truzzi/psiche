@@ -4,6 +4,13 @@
 
 ### What is new
 
+- **Synchronize notes**: a new option in **Book properties ▸ Notes** puts the book's notes, with their files, into its
+  history, so they travel with Synchronize as the chapters do. Pictures, audio and video make the history heavy, more
+  so each time they change, and the option cannot be turned off, so Psiche asks before turning it on. Files over
+  50 MB stay on the computer they were attached on, and the note says where its file is; **Export notes** still
+  takes them to another computer. A computer that kept its own notes merges them with those Synchronize brings in,
+  after saving them to a backup zip beside the book's folder. A note changed on both computers is kept twice: yours
+  stays, and the other computer's version is placed beside it, with the red band.
 - **Light theme**: in **Preferences ▸ Theme**, **Light** gives the window a pale oat desk, with the preview's page set
   in a coffee-brown frame so it stands apart from the window; **Light, high contrast** strengthens its borders and
   grey text, as the dark high contrast does.
@@ -13,6 +20,11 @@
 - **The AppImage can update itself**: it carries where its newer versions are, and each release has a
   `psiche.AppImage.zsync` beside it, so AppImageUpdate, Gear Lever and similar tools can update it to the latest
   release, downloading only what changed.
+
+### What is fixed
+
+- **"unsaved" stays whole in a narrow chapter list**: when the list is too narrow for both, the chapter's title is
+  shortened instead, where the "unsaved" mark used to be cut off.
 
 ## 0.9.4 Beta (2026-11-29)
 
