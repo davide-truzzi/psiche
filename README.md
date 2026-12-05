@@ -53,7 +53,7 @@ The full guide to every feature is in [README_DETAILED.md](README_DETAILED.md).
 Ready-made packages bring their own Java runtime, so there is nothing else to install. Get them from the
 [Releases](https://github.com/davide-truzzi/psiche/releases) page:
 
-- **Linux:** `psiche.AppImage`. Make it executable, then double-click it. From 0.9.5 on, AppImageUpdate, Gear Lever
+- **Linux:** `psiche.AppImage`. Make it executable, then double-click it. From 0.10.0 on, AppImageUpdate, Gear Lever
   and similar tools can update it to the latest release, downloading only what changed.
 - **Windows:** `psiche-windows.zip`. Unzip it anywhere and run `psiche\psiche.exe`.
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.5 Beta (unreleased)
+## 0.10.0 Beta (unreleased)
 
 ### What is new
 
