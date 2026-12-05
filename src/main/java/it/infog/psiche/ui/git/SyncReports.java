@@ -7,11 +7,18 @@ import it.infog.psiche.ui.common.Dialogs;
 import javafx.stage.Window;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
 /** What the author is told about Synchronize: to commit first, what it did, and the changes it could not merge. */
 final class SyncReports {
+
+    private static final String CONFLICTS_TITLE = "Both devices changed the same lines";
+    private static final String FILES = "Your version stays in the book. Compare each copy with its chapter, keep "
+            + "what you want, then delete the copy.\n\n";
+    private static final String NOTES = "%s changed on both devices. Your version stays where it was; the other "
+            + "device's is beside it, with a red band. Keep what you want, then delete the other.";
 
     private SyncReports() {
     }
@@ -43,16 +50,26 @@ final class SyncReports {
         };
     }
 
-    /** Tells the author which files both devices changed and where the other device's version is; nothing if none. */
-    static void showConflicts(Window owner, List<Conflict> conflicts) {
+    /**
+     * Tells the author which files both devices changed and where the other device's version is, and how many notes
+     * both changed; nothing if none.
+     */
+    static void showConflicts(Window owner, SyncReport report) {
 
-        if (conflicts.isEmpty())
+        List<Conflict> conflicts = report.conflicts();
+        int notes = report.copies().size();
+        if (conflicts.isEmpty() && notes == 0)
             return;
 
-        String lines = conflicts.stream().map(SyncReports::line).collect(Collectors.joining("\n"));
-        Dialogs.inform(owner, "Both devices changed the same lines",
-                "Your version stays in the book. Compare each copy with its chapter, keep what you want, then delete "
-                        + "the copy.\n\n" + lines);
+        //chapters and other files, then notes
+        List<String> parts = new ArrayList<>();
+        if (!conflicts.isEmpty())
+            parts.add(FILES + conflicts.stream().map(SyncReports::line).collect(Collectors.joining("\n")));
+        if (notes > 0)
+            parts.add(NOTES.formatted(notes == 1 ? "One note" : notes + " notes"));
+
+        Dialogs.inform(owner, conflicts.isEmpty() ? "Both devices changed the same notes" : CONFLICTS_TITLE,
+                String.join("\n\n", parts));
     }
 
     /** One file both devices changed, and where the other device's version is. */

@@ -20,6 +20,7 @@ import org.eclipse.jgit.treewalk.TreeWalk;
 import it.infog.psiche.git.exceptions.GitCommandException;
 import it.infog.psiche.git.exceptions.NothingToCommitException;
 import it.infog.psiche.git.model.Commit;
+import it.infog.psiche.git.model.ConflictCopies;
 import it.infog.psiche.git.model.SyncReport;
 import it.infog.psiche.git.model.UntrackedFolder;
 import it.infog.psiche.git.model.enums.RemoteState;
@@ -63,6 +64,7 @@ public final class BookRepository implements AutoCloseable {
     // Set as the book opens, then read on the Git thread.
     private volatile LocalExclusions exclusions;
     private volatile Optional<UntrackedFolder> untracked = Optional.empty();
+    private volatile Optional<ConflictCopies> copies = Optional.empty();
 
     public BookRepository(Git git) {
 
@@ -241,6 +243,15 @@ public final class BookRepository implements AutoCloseable {
         this.untracked = Optional.of(untracked);
     }
 
+    /**
+     * Lets Synchronize keep both versions of what both devices changed in {@code copies}' folder, as it asks; see
+     * {@link ConflictCopies}.
+     */
+    public void keepBothVersions(ConflictCopies copies) {
+
+        this.copies = Optional.of(copies);
+    }
+
     /** What the book's commits recorded: a chapter's history, the deleted chapters, a file as a commit left it. */
     public BookHistory history() {
 
@@ -272,7 +283,7 @@ public final class BookRepository implements AutoCloseable {
      */
     public SyncReport synchronize(Optional<Credentials> credentials, Duration timeout) {
 
-        return new Synchronization(this, git.getRepository(), untracked).run(credentials, timeout);
+        return new Synchronization(this, git.getRepository(), untracked, copies).run(credentials, timeout);
     }
 
     /**
@@ -288,7 +299,7 @@ public final class BookRepository implements AutoCloseable {
      */
     public RemoteState checkRemote(Optional<Credentials> credentials, Duration timeout) {
 
-        return new Synchronization(this, git.getRepository(), untracked).check(credentials, timeout);
+        return new Synchronization(this, git.getRepository(), untracked, copies).check(credentials, timeout);
     }
 
     /**
@@ -302,7 +313,7 @@ public final class BookRepository implements AutoCloseable {
      */
     public String adopt(Optional<Credentials> credentials) {
 
-        return new Synchronization(this, git.getRepository(), untracked).adopt(credentials);
+        return new Synchronization(this, git.getRepository(), untracked, copies).adopt(credentials);
     }
 
     /**

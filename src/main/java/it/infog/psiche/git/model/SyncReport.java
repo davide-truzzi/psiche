@@ -12,8 +12,11 @@ import java.util.List;
  *                  revisions sent), {@code AHEAD} (the remote's brought in), {@code DIVERGED} (merged, then sent)
  * @param changed   the files Synchronize changed on disk, as absolute paths: brought in, merged, deleted, or copies
  * @param conflicts the files both devices changed in ways that could not be merged, in the order of their paths
+ * @param copies    the folders added beside a version of theirs both devices changed, as {@link ConflictCopies} asked,
+ *                  as absolute paths
  */
 public record SyncReport(RemoteState found,
                          List<Path> changed,
-                         List<Conflict> conflicts) {
+                         List<Conflict> conflicts,
+                         List<Path> copies) {
 }

@@ -93,17 +93,29 @@ public final class PropertiesFiles {
      */
     public static void write(Path file, Properties properties, String comment) {
 
-        StringWriter text = new StringWriter();
         try {
-            properties.store(text, null);
-            String header = comment.isEmpty() ? "" : "# " + comment + "\n";
-            String entries = text.toString().lines()
-                    .filter(line -> !line.startsWith("#"))
-                    .sorted()
-                    .collect(Collectors.joining("\n", header, "\n"));
-            SafeFiles.writeString(file, entries);
+            SafeFiles.writeString(file, text(properties, comment));
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot save " + file, e);
         }
+    }
+
+    /**
+     * {@code properties} as {@link #write} writes them: one per line, in order, without the date Java adds, under
+     * {@code comment} if it is not empty.
+     */
+    public static String text(Properties properties, String comment) {
+
+        StringWriter text = new StringWriter();
+        try {
+            properties.store(text, null);
+        } catch (IOException e) {
+            throw new UncheckedIOException("A StringWriter never fails", e);
+        }
+        String header = comment.isEmpty() ? "" : "# " + comment + "\n";
+        return text.toString().lines()
+                .filter(line -> !line.startsWith("#"))
+                .sorted()
+                .collect(Collectors.joining("\n", header, "\n"));
     }
 }

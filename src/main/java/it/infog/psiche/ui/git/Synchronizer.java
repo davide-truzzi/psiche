@@ -214,7 +214,7 @@ final class Synchronizer {
             synchronizing.set(false);
             afterSynchronize.accept(report);
             statusBar.info(SyncReports.summary(report));
-            SyncReports.showConflicts(git.getScene().getWindow(), report.conflicts());
+            SyncReports.showConflicts(git.getScene().getWindow(), report);
             then.run();
         }, error -> {
             synchronizing.set(false);

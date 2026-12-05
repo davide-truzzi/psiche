@@ -7,6 +7,7 @@ import it.infog.psiche.book.model.enums.PageMeasure;
 import it.infog.psiche.export.model.enums.ExportFormat;
 import it.infog.psiche.git.BookRepository;
 import it.infog.psiche.git.exceptions.GitCommandException;
+import it.infog.psiche.git.model.ConflictCopies;
 import it.infog.psiche.git.model.UntrackedFolder;
 import it.infog.psiche.media.ChapterMedia;
 import it.infog.psiche.notes.NoteStore;
@@ -340,10 +341,14 @@ public final class BookContext implements AutoCloseable {
         if (repository != null && opened.notesSynchronized())
             notesTransfer.readyForGit(() -> gitControls.track(NoteStore.GIT_IGNORE, NoteStore.SYNCHRONIZED_GIT_IGNORE,
                     opened.notesDir(), SYNCHRONIZE_NOTES));
-        // Another computer may put the notes into Git: this computer's own then make way, and come back merged.
+        // Another computer may put the notes into Git: this computer's own then make way, and come back merged. A note
+        // both computers changed is kept twice.
         notesAside = repository == null ? null : notesTransfer.setAsideForSync(opened).orElse(null);
         if (notesAside != null)
             repository.clearTheWay(new UntrackedFolder(opened.notesDir(), notesAside::setAside, notesAside::bringBack));
+        if (repository != null)
+            notesTransfer.conflictCopies().ifPresent(copier ->
+                    repository.keepBothVersions(new ConflictCopies(opened.notesDir(), copier)));
         settings.bookOpened(book.root());
         onOpened.run();
         // After the commits above, on the Git thread, so a Synchronize it leads to finds them made.

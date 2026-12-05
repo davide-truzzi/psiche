@@ -50,6 +50,8 @@ final class NoteFolders {
     // Written beside the file they replace, and left out when a note's folder is read.
     // Folders whose names start with it are Psiche's own work, never notes: temporary files and import folders.
     private static final String HIDDEN_PREFIX = ".";
+    // A duplicate sits this far beside the note it duplicates.
+    private static final double BESIDE_GAP = 16;
     private static final NoteLayout DEFAULT_LAYOUT = new NoteLayout(0, 0, 220, 160, 0, NoteColor.PAPER);
 
     private NoteFolders() {
@@ -105,6 +107,21 @@ final class NoteFolders {
         properties.setProperty("height", String.valueOf(layout.height()));
         properties.setProperty("order", String.valueOf(layout.order()));
         properties.setProperty("color", layout.color().key());
+    }
+
+    /**
+     * {@code theirs}, the layout of a duplicate, moved to the right of {@code mine}, the note it duplicates, or to its
+     * left near the board's edge, at {@code order}.
+     */
+    static NoteLayout beside(NoteLayout mine, NoteLayout theirs, int order) {
+
+        double x = mine.x() + mine.width() + BESIDE_GAP;
+        if (x + theirs.width() > NoteLayout.BOARD_WIDTH)
+            x = mine.x() - theirs.width() - BESIDE_GAP;
+
+        return new NoteLayout(Math.clamp(x, 0, NoteLayout.BOARD_WIDTH - theirs.width()),
+                Math.clamp(mine.y(), 0, NoteLayout.BOARD_HEIGHT - theirs.height()), theirs.width(), theirs.height(),
+                order, theirs.color());
     }
 
     /**

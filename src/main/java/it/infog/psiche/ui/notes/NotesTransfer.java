@@ -3,6 +3,7 @@ package it.infog.psiche.ui.notes;
 import it.infog.psiche.book.BookFolder;
 import it.infog.psiche.book.model.BookProperties;
 import it.infog.psiche.common.CopyProgress;
+import it.infog.psiche.notes.NoteConflicts;
 import it.infog.psiche.notes.NoteStore;
 import it.infog.psiche.notes.NotesArchive;
 import it.infog.psiche.notes.NotesSetAside;
@@ -259,6 +260,12 @@ public final class NotesTransfer {
         return properties(book, "Cannot read the book properties").map(properties -> new NotesSetAside(store,
                 book.root().getParent(), Dialogs.fileName(properties.title()) + " - notes before synchronizing ",
                 manifest(properties), Clock.systemDefaultZone()));
+    }
+
+    /** What keeps both versions of a note both computers changed, for Synchronize; empty with no book open. */
+    public Optional<NoteConflicts> conflictCopies() {
+
+        return Optional.ofNullable(notesPane.thread().store()).map(NoteConflicts::new);
     }
 
     // Both

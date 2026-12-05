@@ -5,6 +5,7 @@ import it.infog.psiche.git.exceptions.GitCommandException;
 import it.infog.psiche.git.exceptions.RemoteStateException;
 import it.infog.psiche.git.exceptions.UncommittedWorkException;
 import it.infog.psiche.git.model.Conflict;
+import it.infog.psiche.git.model.ConflictCopies;
 import it.infog.psiche.git.model.SyncReport;
 import it.infog.psiche.git.model.UntrackedFolder;
 import it.infog.psiche.git.model.enums.RemoteState;
@@ -57,12 +58,15 @@ final class Synchronization {
     private final BookRepository book;
     private final Repository repository;
     private final Optional<UntrackedFolder> untracked;
+    private final Optional<ConflictCopies> copies;
 
-    Synchronization(BookRepository book, Repository repository, Optional<UntrackedFolder> untracked) {
+    Synchronization(BookRepository book, Repository repository, Optional<UntrackedFolder> untracked,
+                    Optional<ConflictCopies> copies) {
 
         this.book = book;
         this.repository = repository;
         this.untracked = untracked;
+        this.copies = copies;
     }
 
     /**
@@ -92,12 +96,12 @@ final class Synchronization {
             RevCommit theirs = theirsId == null ? null : walk.parseCommit(theirsId);
 
             return switch (found) {
-                case SAME -> report(found, List.of(), List.of());
+                case SAME -> report(found, List.of());
                 case EMPTY, BEHIND -> {
                     book.push(credentials, timeout);
-                    yield report(found, List.of(), List.of());
+                    yield report(found, List.of());
                 }
-                case AHEAD -> report(found, moveTo(ours, theirs), List.of());
+                case AHEAD -> report(found, moveTo(ours, theirs));
                 case DIVERGED -> merge(walk, ours, theirs, credentials, timeout);
                 case UNRELATED -> throw new GitCommandException(RemoteState.UNRELATED.message());
                 default -> throw new IllegalStateException("Not a comparison of the book with its remote: " + found);
@@ -169,7 +173,7 @@ final class Synchronization {
 
         RevCommit base = mergeBase(walk, ours, theirs);
         try (ObjectInserter inserter = repository.newObjectInserter()) {
-            BookMerge merge = new BookMerge(repository, inserter);
+            BookMerge merge = new BookMerge(repository, inserter, copies);
 
             //the merge as a commit with both parents
             CommitBuilder commit = new CommitBuilder();
@@ -184,7 +188,7 @@ final class Synchronization {
 
             List<Path> changed = moveTo(ours, walk.parseCommit(mergeId));
             book.push(credentials, timeout);
-            return report(RemoteState.DIVERGED, changed, merge.conflicts());
+            return report(RemoteState.DIVERGED, changed, merge.conflicts(), merge.copies());
         }
     }
 
@@ -346,8 +350,14 @@ final class Synchronization {
         return repository.getWorkTree().toPath().resolve(path);
     }
 
-    private static SyncReport report(RemoteState found, List<Path> changed, List<Conflict> conflicts) {
+    private static SyncReport report(RemoteState found, List<Path> changed) {
 
-        return new SyncReport(found, List.copyOf(changed), List.copyOf(conflicts));
+        return report(found, changed, List.of(), List.of());
+    }
+
+    private static SyncReport report(RemoteState found, List<Path> changed, List<Conflict> conflicts,
+                                     List<Path> copies) {
+
+        return new SyncReport(found, List.copyOf(changed), List.copyOf(conflicts), List.copyOf(copies));
     }
 }

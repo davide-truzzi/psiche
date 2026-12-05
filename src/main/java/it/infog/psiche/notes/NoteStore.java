@@ -148,18 +148,25 @@ public final class NoteStore {
     }
 
     /**
-     * A new, empty folder for a note in {@code chapterFolder}, named by a new id: the time, which sorts notes by age,
-     * and a random part, which keeps two made in the same second apart; an id taken already is drawn again.
+     * A new note id: the time, which sorts notes by age, and a random part, which keeps two made in the same second
+     * apart.
+     */
+    String newId() {
+
+        return LocalDateTime.now(clock).format(ID_TIME) + "-" + HexFormat.of().toHexDigits((short) random.nextInt());
+    }
+
+    /**
+     * A new, empty folder for a note in {@code chapterFolder}, named by a {@link #newId new id}; an id taken already is
+     * drawn again.
      */
     Path newNoteFolder(Path chapterFolder) {
 
         try {
             Files.createDirectories(chapterFolder);
             while (true) {
-                String id = LocalDateTime.now(clock).format(ID_TIME) + "-"
-                        + HexFormat.of().toHexDigits((short) random.nextInt());
                 try {
-                    return Files.createDirectory(chapterFolder.resolve(id));
+                    return Files.createDirectory(chapterFolder.resolve(newId()));
                 } catch (FileAlreadyExistsException e) {
                     // Drawn twice in the same second: draw again.
                 }

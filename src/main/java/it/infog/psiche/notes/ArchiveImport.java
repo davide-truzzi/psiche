@@ -34,6 +34,7 @@ import static it.infog.psiche.notes.NoteFolders.DUPLICATE_KEY;
 import static it.infog.psiche.notes.NoteFolders.PROPERTIES_FILE;
 import static it.infog.psiche.notes.NoteFolders.TEXT_FILE;
 import static it.infog.psiche.notes.NoteFolders.attachmentName;
+import static it.infog.psiche.notes.NoteFolders.beside;
 import static it.infog.psiche.notes.NoteFolders.layout;
 import static it.infog.psiche.notes.NoteFolders.pin;
 import static it.infog.psiche.notes.NoteFolders.putLayout;
@@ -61,8 +62,6 @@ import static it.infog.psiche.notes.NoteFolders.writeAtomically;
  */
 final class ArchiveImport {
 
-    // A duplicate sits this far beside the note it duplicates.
-    private static final double BESIDE_GAP = 16;
     private static final String WORK_FOLDER = ".import-";
 
     private static final Logger log = LoggerFactory.getLogger(ArchiveImport.class);
@@ -283,7 +282,7 @@ final class ArchiveImport {
      * Adds the zip's version of a note beside the one in {@code mine}, which keeps its own: on the same board, over
      * the other notes, tagged Duplicate on Import, with a new id, unpinned, as a paragraph holds one note's pin.
      */
-    private void addDuplicate(ZipNote note, Path mine, NoteLayout beside, String content) throws IOException {
+    private void addDuplicate(ZipNote note, Path mine, NoteLayout original, String content) throws IOException {
 
         Path folder = mine.getParent();
         Path work = Files.createTempDirectory(folder, WORK_FOLDER);
@@ -292,7 +291,7 @@ final class ArchiveImport {
             Path properties = work.resolve(PROPERTIES_FILE);
             Properties written = PropertiesFiles.readLeniently(properties);
             int top = readNotes(folder).stream().mapToInt(other -> other.layout().order()).max().orElse(0) + 1;
-            NoteLayout placed = besides(beside, layout(written), top);
+            NoteLayout placed = beside(original, layout(written), top);
 
             putLayout(written, placed);
             putPin(written, Optional.empty());
@@ -307,18 +306,6 @@ final class ArchiveImport {
         } finally {
             deleteTree(work);
         }
-    }
-
-    /** {@code theirs} moved to the right of {@code mine}, or to its left near the board's edge, at {@code order}. */
-    private static NoteLayout besides(NoteLayout mine, NoteLayout theirs, int order) {
-
-        double x = mine.x() + mine.width() + BESIDE_GAP;
-        if (x + theirs.width() > NoteLayout.BOARD_WIDTH)
-            x = mine.x() - theirs.width() - BESIDE_GAP;
-
-        return new NoteLayout(Math.clamp(x, 0, NoteLayout.BOARD_WIDTH - theirs.width()),
-                Math.clamp(mine.y(), 0, NoteLayout.BOARD_HEIGHT - theirs.height()), theirs.width(), theirs.height(),
-                order, theirs.color());
     }
 
     // The zip's entries

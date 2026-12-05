@@ -2,6 +2,8 @@ package it.infog.psiche.git;
 
 import it.infog.psiche.common.ChapterFolders;
 import it.infog.psiche.git.model.Conflict;
+import it.infog.psiche.git.model.ConflictCopies;
+import it.infog.psiche.git.model.FolderCopy;
 
 import org.eclipse.jgit.diff.RawText;
 import org.eclipse.jgit.diff.RawTextComparator;
@@ -20,16 +22,20 @@ import org.eclipse.jgit.merge.MergeFormatter;
 import org.eclipse.jgit.merge.MergeResult;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.treewalk.TreeWalk;
+import org.eclipse.jgit.treewalk.filter.PathFilter;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -39,7 +45,8 @@ import java.util.Set;
  * only once it is whole. A file changed on one side only takes that change; one changed on both is merged line by line
  * if it is text. When the same lines changed, this device's version stays: a Markdown file, such as a chapter, gets the
  * other device's beside it as a copy, "&lt;name&gt; (other device, YYYY-MM-DD).md", and any other file has it only in
- * the history. No conflict marker is ever written.
+ * the history; but in the folder of {@link ConflictCopies}, such as the notes, it asks what to copy instead. No
+ * conflict marker is ever written.
  */
 final class BookMerge {
 
@@ -56,11 +63,15 @@ final class BookMerge {
     // Every path in the merge, so a copy takes a name no other file has.
     private final Set<String> paths = new HashSet<>();
     private final List<Conflict> conflicts = new ArrayList<>();
+    private final Optional<ConflictCopies> copies;
+    // The folders copied as ConflictCopies asked, by the folder copied, as Git names them.
+    private final Map<String, String> copied = new LinkedHashMap<>();
 
-    BookMerge(Repository repository, ObjectInserter inserter) {
+    BookMerge(Repository repository, ObjectInserter inserter, Optional<ConflictCopies> copies) {
 
         this.repository = repository;
         this.inserter = inserter;
+        this.copies = copies;
     }
 
     /**
@@ -107,8 +118,14 @@ final class BookMerge {
             //the other device's versions, once every name in the merge is known
             String day = LocalDate.ofInstant(theirs.getCommitterIdent().getWhenAsInstant(), ZoneId.systemDefault())
                     .toString();
-            for (String path : conflicted)
-                conflicts.add(new Conflict(file(path), copy(reader, theirs, path, day).map(this::file)));
+            Optional<String> copiesFolder = copies.map(folder -> BookRepository.repositoryPath(repository,
+                    folder.folder()) + "/");
+            for (String path : conflicted) {
+                if (copiesFolder.isPresent() && path.startsWith(copiesFolder.get()))
+                    copyFolder(reader, ours, theirs, path);
+                else
+                    conflicts.add(new Conflict(file(path), copy(reader, theirs, path, day).map(this::file)));
+            }
         }
 
         builder.finish();
@@ -119,6 +136,12 @@ final class BookMerge {
     List<Conflict> conflicts() {
 
         return List.copyOf(conflicts);
+    }
+
+    /** The folders copied beside a version of theirs both sides changed, as {@link ConflictCopies} asked. */
+    List<Path> copies() {
+
+        return copied.values().stream().map(this::file).toList();
     }
 
     /**
@@ -137,6 +160,52 @@ final class BookMerge {
             String copy = copyPath(path, day);
             add(copy, entry.getObjectId(0), entry.getFileMode(0));
             return Optional.of(copy);
+        }
+    }
+
+    /**
+     * Adds the copy {@link ConflictCopies} asks for {@code path}, a file of its folder both sides changed, unless that
+     * folder is copied already, as for a second file of it, or the copy's place is taken.
+     */
+    private void copyFolder(ObjectReader reader, RevCommit ours, RevCommit theirs, String path) throws IOException {
+
+        Optional<FolderCopy> asked = copies.orElseThrow().copier()
+                .copy(path, file -> read(reader, ours, file), file -> read(reader, theirs, file));
+        if (asked.isEmpty())
+            return;
+
+        FolderCopy copy = asked.get();
+        String to = copy.to() + "/";
+        if (copied.keySet().stream().anyMatch(done -> path.startsWith(done + "/"))
+                || paths.stream().anyMatch(taken -> taken.startsWith(to)))
+            return;
+
+        //every file of theirs in the folder, at its place in the copy, unless given new contents
+        try (TreeWalk tree = new TreeWalk(reader)) {
+            tree.addTree(theirs.getTree());
+            tree.setRecursive(true);
+            tree.setFilter(PathFilter.create(copy.from()));
+            while (tree.next()) {
+                String name = tree.getPathString().substring(copy.from().length() + 1);
+                byte[] replaced = copy.replaced().get(name);
+                ObjectId id = replaced == null ? tree.getObjectId(0) : inserter.insert(Constants.OBJ_BLOB, replaced);
+                add(to + name, id, tree.getFileMode(0));
+            }
+        }
+        for (Map.Entry<String, byte[]> file : copy.replaced().entrySet())
+            if (!paths.contains(to + file.getKey()))
+                add(to + file.getKey(), inserter.insert(Constants.OBJ_BLOB, file.getValue()), FileMode.REGULAR_FILE);
+
+        copied.put(copy.from(), copy.to());
+    }
+
+    /** The file at {@code path} in {@code commit}; empty if it has none there. */
+    private static Optional<byte[]> read(ObjectReader reader, RevCommit commit, String path) {
+
+        try (TreeWalk entry = TreeWalk.forPath(reader, path, commit.getTree())) {
+            return entry == null ? Optional.empty() : Optional.of(reader.open(entry.getObjectId(0)).getBytes());
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read " + path + " as merged", e);
         }
     }
 
