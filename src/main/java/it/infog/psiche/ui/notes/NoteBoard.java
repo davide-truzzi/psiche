@@ -326,7 +326,8 @@ final class NoteBoard extends Pane implements NoteCard.Board {
         updateCounts();
         select(card);
         then.accept(card);
-        if (created.first())
+        // A book whose notes go into Git keeps them there.
+        if (created.first() && !notesSynchronized)
             firstNote.firstNoteCreated();
     }
 

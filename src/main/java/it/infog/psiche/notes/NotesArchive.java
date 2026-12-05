@@ -86,6 +86,17 @@ public final class NotesArchive {
         write(zip, manifest, progress);
     }
 
+    /**
+     * Takes out of every note the fingerprints notes kept in their own properties before 0.10.0, keeping them on this
+     * computer only, as they must be before the notes go into Git. Nothing for notes that hold none.
+     *
+     * @throws UncheckedIOException if the remembered fingerprints cannot be written
+     */
+    public void keepFingerprintsApart() {
+
+        RememberedPrints.read(store);
+    }
+
     /** Writes every note of the book to {@code zip} as {@link #export} does, but leaves their fingerprints alone. */
     public void backup(Path zip, NotesManifest manifest, CopyProgress progress) {
 

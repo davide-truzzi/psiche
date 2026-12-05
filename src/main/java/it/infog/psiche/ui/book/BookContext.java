@@ -55,6 +55,7 @@ public final class BookContext implements AutoCloseable {
     private static final String NOT_A_BOOK = "A book's folder is the one holding the chapters and media folders. "
             + "Choose that folder, or any folder inside it.";
     private static final ButtonType CHOOSE_AGAIN = new ButtonType("Choose again", ButtonData.OK_DONE);
+    private static final String SYNCHRONIZE_NOTES = "Synchronize notes";
 
     private final Label bookTitle = new Label(NO_BOOK);
     private final ReadOnlyBooleanWrapper bookOpen = new ReadOnlyBooleanWrapper();
@@ -202,7 +203,8 @@ public final class BookContext implements AutoCloseable {
         Optional<String> remoteAddress = Optional.ofNullable(repository).flatMap(repo -> repo.remote().address());
         RemoteSection remote = new RemoteSection(gitControls, keychain, book.root(), remoteAddress,
                 repository != null, state.autoSync());
-        BookPropertiesDialog.show(window.get(), current, cover, remote).ifPresent(edit -> {
+        NotesSection notes = new NotesSection(repository != null, book.notesSynchronized());
+        BookPropertiesDialog.show(window.get(), current, cover, notes, remote).ifPresent(edit -> {
             try {
                 book.saveProperties(edit.properties());
                 if (edit.cover().isEmpty())
@@ -223,6 +225,8 @@ public final class BookContext implements AutoCloseable {
                 state.saveAutoSync(remote.autoSync());
                 gitControls.setAutoSync(remote.autoSync());
             }
+            if (edit.synchronizeNotes() && !book.notesSynchronized())
+                synchronizeNotes();
         });
     }
 
@@ -323,10 +327,14 @@ public final class BookContext implements AutoCloseable {
         // Where the author left each chapter is theirs, not the book's.
         gitControls.ignoreQuietly(BookState.FILE, "Keep Psiche's own file out of Git");
         // Images travel with Synchronize, and have a history; what was deleted from a chapter stays on this device.
-        gitControls.track(ChapterMedia.FORMER_GIT_IGNORE, ChapterMedia.GIT_IGNORE, book.mediaDir(),
+        gitControls.track(ChapterMedia.FORMER_GIT_IGNORE, List.of(ChapterMedia.GIT_IGNORE), book.mediaDir(),
                 "Keep chapter images in Git");
         chapterWatch.start(book);
         chapters.show(book, repository, state);
+        // A synchronized book whose .gitignore keeps the notes out again, as an old copy of it may bring back.
+        if (repository != null && opened.notesSynchronized())
+            notesTransfer.readyForGit(() -> gitControls.track(NoteStore.GIT_IGNORE, NoteStore.SYNCHRONIZED_GIT_IGNORE,
+                    opened.notesDir(), SYNCHRONIZE_NOTES));
         settings.bookOpened(book.root());
         onOpened.run();
         // After the commits above, on the Git thread, so a Synchronize it leads to finds them made.
@@ -451,6 +459,25 @@ public final class BookContext implements AutoCloseable {
     public void close() {
 
         closeBook();
+    }
+
+    /**
+     * Puts the open book's notes into Git from now on, as the author chose in Book properties: keeps it in the book's
+     * properties, readies the notes, then commits them with {@code .gitignore} and the properties, on the Git thread.
+     */
+    private void synchronizeNotes() {
+
+        try {
+            book.synchronizeNotes();
+        } catch (UncheckedIOException e) {
+            errors.report("Cannot save the book properties", e);
+            return;
+        }
+
+        BookFolder synced = book;
+        notesTransfer.readyForGit(() -> gitControls.bringIntoGit(NoteStore.GIT_IGNORE,
+                NoteStore.SYNCHRONIZED_GIT_IGNORE, synced.notesDir(), List.of(synced.propertiesFile()),
+                SYNCHRONIZE_NOTES));
     }
 
     /** Asks for a book's folder, starting in {@code start}, and opens the book it belongs to. */

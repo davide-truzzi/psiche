@@ -368,6 +368,21 @@ class NotesArchiveTest {
     }
 
     @Test
+    void readyForGitANoteKeepsNoFingerprintOfItsOwnAndThisComputerStillHasThem() throws IOException {
+        NoteStore laptop = laptop();
+        Note note = laptop.create("01-alba", LAYOUT);
+        Path properties = laptopNotes().resolve("01-alba").resolve(note.id()).resolve(NoteFolders.PROPERTIES_FILE);
+        Files.writeString(properties, Files.readString(properties)
+                + NotePrints.FORMER_CONTENT_KEY + "=abc\n" + NotePrints.FORMER_LAYOUT_KEY + "=def\n");
+
+        new NotesArchive(laptop).keepFingerprintsApart();
+
+        assertThat(properties).content().doesNotContain(NotePrints.FORMER_CONTENT_KEY, NotePrints.FORMER_LAYOUT_KEY);
+        assertThat(laptopNotes().resolve(RememberedPrints.FILE)).content()
+                .contains(note.id() + ".content=abc", note.id() + ".layout=def");
+    }
+
+    @Test
     void aZipWithAPathLeavingTheNotesIsRefusedBeforeAnythingChanges() throws IOException {
         Path zip = zip(Map.of(
                 NotesArchive.MANIFEST, "format=1\nbook=x\n",

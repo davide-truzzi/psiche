@@ -96,9 +96,9 @@ final class ChapterView {
     }
 
     /**
-     * Shows the book as Synchronize left it on disk: the chapters listed again by {@code refresh}, and the open one
-     * read again, or closed if it is gone. Synchronize runs only with every chapter saved, so no unsaved change is
-     * lost.
+     * Shows the book as Synchronize left it on disk: the notes board read again if notes changed, the chapters listed
+     * again by {@code refresh}, and the open one read again, or closed if it is gone. Synchronize runs only with every
+     * chapter saved, so no unsaved change is lost.
      *
      * @param chapters the chapters listed, once {@code refresh} has run
      */
@@ -108,6 +108,10 @@ final class ChapterView {
         revisions.check();
         if (report.changed().isEmpty())
             return;
+
+        // Notes another computer changed, in a book that synchronizes them.
+        if (book != null && report.changed().stream().anyMatch(file -> file.startsWith(book.notesDir())))
+            notesPane.reloadShown();
 
         Optional<Chapter> open = chapterEditor.chapter();
         refresh.run();

@@ -102,8 +102,8 @@ final class ChapterChanges {
         if (renamed.equals(chapter))
             return Optional.empty();
 
-        // The chapter's notes follow it, once the board has saved what it was holding; they are not in Git, so the
-        // commit stays the rename alone.
+        // The chapter's notes follow it, once the board has saved what it was holding; the commit holds them if the
+        // book synchronizes its notes.
         try {
             notesPane.settle();
             notes.rename(chapter.title(), renamed.title());
@@ -124,6 +124,7 @@ final class ChapterChanges {
         List<Chapter> relinked = BookLinks.followRename(book, chapter.title(), renamed.title());
         List<Path> files = new ArrayList<>(List.of(chapter.file(), renamed.file(), media.folder(chapter.title()),
                 media.folder(renamed.title())));
+        files.addAll(notesInGit(book));
         relinked.stream().map(Chapter::file).filter(file -> !files.contains(file)).forEach(files::add);
 
         gitControls.commitChange("Rename chapter \"%s\" to \"%s\"".formatted(chapter.title(), renamed.title()),
@@ -174,8 +175,9 @@ final class ChapterChanges {
             errors.report("Cannot keep the images of " + chapter.title(), e);
         }
 
-        gitControls.commitChange("Delete chapter \"%s\"".formatted(chapter.title()),
-                List.of(chapter.file(), media.folder(chapter.title())));
+        List<Path> files = new ArrayList<>(List.of(chapter.file(), media.folder(chapter.title())));
+        files.addAll(notesInGit(book));
+        gitControls.commitChange("Delete chapter \"%s\"".formatted(chapter.title()), files);
         return true;
     }
 
@@ -238,5 +240,14 @@ final class ChapterChanges {
                 ButtonType.CANCEL);
 
         return choice.filter(create::equals).isPresent();
+    }
+
+    /**
+     * The book's notes folder, if the book synchronizes its notes, for a commit that moves a chapter's notes; none
+     * otherwise, as Git keeps them out.
+     */
+    private static List<Path> notesInGit(BookFolder book) {
+
+        return book.notesSynchronized() ? List.of(book.notesDir()) : List.of();
     }
 }

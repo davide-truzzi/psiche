@@ -202,18 +202,39 @@ public final class GitControls extends HBox {
     }
 
     /**
-     * Brings into Git the files of {@code folder} that {@code dropped} kept out, as {@link GitIgnore#track} does,
-     * on the Git thread; nothing, not even a word in the status bar, if done already, as the author did not ask for it.
+     * Brings into Git the files of {@code folder} that {@code dropped} kept out, but for those {@code keptOut} keeps
+     * out, as {@link GitIgnore#track(String, List, Path, List, String)} does, on the Git thread; nothing, not even a
+     * word in the status bar, if done already, as the author did not ask for it.
      */
-    public void track(String dropped, String keptOut, Path folder, String message) {
+    public void track(String dropped, List<String> keptOut, Path folder, String message) {
 
-        if (repository == null || repository.gitignore().has(keptOut) && !repository.gitignore().has(dropped))
+        if (repository == null || isTracked(dropped, keptOut))
             return;
 
-        run("Commit", repo -> repo.gitignore().track(dropped, keptOut, folder, message), changed -> {
+        run("Commit", repo -> repo.gitignore().track(dropped, keptOut, folder, List.of(), message), changed -> {
             statusBar.info(changed ? "Committed " + message : "");
             if (changed)
                 afterCommit.run();
+        });
+    }
+
+    /**
+     * Brings into Git the files of {@code folder} that {@code dropped} kept out, as {@link #track} does, with
+     * {@code alongside}, as the author asked: the status bar says what happened, and a book that synchronizes by
+     * itself then does so, as after any commit. Nothing for a book without a repository.
+     */
+    public void bringIntoGit(String dropped, List<String> keptOut, Path folder, List<Path> alongside, String message) {
+
+        if (repository == null)
+            return;
+
+        run("Commit", repo -> repo.gitignore().track(dropped, keptOut, folder, alongside, message), changed -> {
+            statusBar.info(changed ? "Committed " + message : "Nothing new to commit");
+            if (!changed)
+                return;
+
+            afterCommit.run();
+            synchronizer.afterCommit();
         });
     }
 
@@ -225,6 +246,12 @@ public final class GitControls extends HBox {
     public <T> void read(BookRepository repository, Function<BookRepository, T> question, Consumer<T> answer) {
 
         submit(repository, question, answer, error -> log.warn("Cannot read the state of the book", error));
+    }
+
+    /** True if the book's {@code .gitignore} has every line of {@code keptOut} and not {@code dropped}. */
+    private boolean isTracked(String dropped, List<String> keptOut) {
+
+        return keptOut.stream().allMatch(repository.gitignore()::has) && !repository.gitignore().has(dropped);
     }
 
     private void commit() {

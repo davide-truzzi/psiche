@@ -59,7 +59,8 @@ public final class BookMenu {
         MenuItem properties = menuItem("Book properties", books::editProperties);
         properties.disableProperty().bind(Bindings.or(noBook, gitBusy));
 
-        // Notes are not in Git: these move them to another computer, or keep a copy.
+        // Unless the book synchronizes its notes, they are not in Git: these move them to another computer, or keep a
+        // copy; with synchronized notes, they still move the files too large for Git.
         MenuItem exportNotes = menuItem("Export notes", books::exportNotes);
         exportNotes.disableProperty().bind(Bindings.or(noBook, notesTransfer.busyProperty()));
 

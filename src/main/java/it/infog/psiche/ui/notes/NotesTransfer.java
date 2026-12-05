@@ -34,8 +34,9 @@ import java.util.function.Supplier;
  * Export notes and Import notes, in the Book menu: the book's notes to a zip and back, to move them to another
  * computer or keep a copy, by default next to the book's folder. Both run on a thread of their own. An export shows its
  * progress in the status bar; an import, which first saves this computer's notes to a backup zip, shows it in a dialog
- * over the window until it is done, then tells what it did. Notes are not in Git, so the zip is their only copy
- * elsewhere.
+ * over the window until it is done, then tells what it did. Unless the book synchronizes its notes, they are not in
+ * Git, and the zip is their only copy elsewhere; even then it moves the files too large for Git. Before the notes go
+ * into Git, {@link #readyForGit} takes out of them what belongs to this computer only.
  */
 public final class NotesTransfer {
 
@@ -159,7 +160,7 @@ public final class NotesTransfer {
             return report;
         }, report -> {
             progress.close();
-            if (first && !store.isEmpty())
+            if (first && !store.isEmpty() && !notesPane.notesSynchronized())
                 keepOutOfGit.run();
             notesPane.reloadShown();
             imported.run();
@@ -213,6 +214,28 @@ public final class NotesTransfer {
     private static String notes(int count) {
 
         return count == 1 ? "1 note" : count + " notes";
+    }
+
+    // Into Git
+
+    /**
+     * Readies the open book's notes to go into Git, then runs {@code then} on the FX thread: the board says on its
+     * cards that they are synchronized, what the author is typing is saved, and the fingerprints this computer
+     * remembers for imports, which notes kept in their own properties before 0.10.0, are taken out of them, on the
+     * transfer thread. A failure is reported, and {@code then} not run.
+     */
+    public void readyForGit(Runnable then) {
+
+        NoteStore store = notesPane.thread().store();
+        if (store == null)
+            return;
+
+        notesPane.setNotesSynchronized(true);
+        notesPane.settle();
+        run(() -> {
+            new NotesArchive(store).keepFingerprintsApart();
+            return store;
+        }, ready -> then.run(), "Cannot ready the notes for Git");
     }
 
     // Both

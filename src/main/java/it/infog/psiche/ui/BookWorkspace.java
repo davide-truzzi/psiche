@@ -108,8 +108,7 @@ public final class BookWorkspace extends BorderPane implements AutoCloseable {
                 settings::addOwnWord);
         showPreferences(preferences);
         unsavedChanges = new UnsavedChanges(chapterEditor, this::window);
-        gitControls = new GitControls(() -> unsavedChanges.settle("Save them before committing?"),
-                this::committed, statusBar, this::reportError, keychain);
+        gitControls = new GitControls(this::readyToCommit, this::committed, statusBar, this::reportError, keychain);
         Runnable keepNotesOutOfGit = () -> gitControls.ignore(NoteStore.GIT_IGNORE, "Keep chapter notes out of Git",
                 "Notes are kept out of Git");
         notes = new NotesPane(statusBar, this::reportError, keepNotesOutOfGit::run, browser);
@@ -307,6 +306,16 @@ public final class BookWorkspace extends BorderPane implements AutoCloseable {
 
         openingTab.show();
         Animations.reveal(chapters.sidebar(), chapterEditor.node(), chapterTabs);
+    }
+
+    /**
+     * Before Commit: what the author is typing in a note is saved, as a book may commit its notes, and unsaved
+     * chapters are settled. False if the author cancels.
+     */
+    private boolean readyToCommit() {
+
+        notes.settle();
+        return unsavedChanges.settle("Save them before committing?");
     }
 
     /** After a commit: the history has a revision more, and the chapters it recorded are as it left them. */

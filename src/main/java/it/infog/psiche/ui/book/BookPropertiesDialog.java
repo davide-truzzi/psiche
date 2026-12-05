@@ -32,17 +32,20 @@ import java.util.Optional;
 
 /**
  * A form for the book's properties and its cover, everything an ebook of the book needs besides the chapters, and,
- * under them, its remote repository.
+ * under them, whether its notes are synchronized and its remote repository.
  */
 public final class BookPropertiesDialog {
 
     /**
      * What the author saved.
      *
-     * @param cover the cover the book should have: the current one, a new image to copy in, or empty for none
+     * @param cover            the cover the book should have: the current one, a new image to copy in, or empty for
+     *                         none
+     * @param synchronizeNotes true if the book's notes go into Git, from before or from now on
      */
     record Edit(BookProperties properties,
-                Optional<Path> cover) {
+                Optional<Path> cover,
+                boolean synchronizeNotes) {
     }
 
     private static final ButtonType SAVE = new ButtonType("Save", ButtonData.OK_DONE);
@@ -56,10 +59,12 @@ public final class BookPropertiesDialog {
      * Shows the form filled in with {@code properties} and waits for the author.
      *
      * @param cover  the book's cover, if it has one
+     * @param notes  the Notes section, with Synchronize notes, applied by the caller once the form is saved
      * @param remote the Remote repository section, applied by the caller once the form is saved
      * @return empty if the author cancels
      */
-    static Optional<Edit> show(Window owner, BookProperties properties, Optional<Path> cover, RemoteSection remote) {
+    static Optional<Edit> show(Window owner, BookProperties properties, Optional<Path> cover, NotesSection notes,
+                               RemoteSection remote) {
 
         Dialog<ButtonType> dialog = new Dialog<>();
         Dialogs.ownAndStyle(dialog, owner);
@@ -83,7 +88,7 @@ public final class BookPropertiesDialog {
         save.disableProperty().bind(Bindings.createBooleanBinding(() -> title.getText().isBlank(),
                 title.textProperty()).or(remote.savable().not()));
         save.addEventFilter(ActionEvent.ACTION, event -> {
-            if (!remote.readyToSave())
+            if (!remote.readyToSave() || !notes.readyToSave(owner))
                 event.consume();
         });
 
@@ -100,7 +105,7 @@ public final class BookPropertiesDialog {
 
         HBox book = new HBox(form, coverPicker.node());
         book.getStyleClass().add("book-properties-content");
-        dialog.getDialogPane().setContent(new VBox(book, remote.node()));
+        dialog.getDialogPane().setContent(new VBox(book, notes.node(), remote.node()));
         dialog.setOnShown(event -> title.requestFocus());
 
         if (dialog.showAndWait().filter(SAVE::equals).isEmpty())
@@ -113,7 +118,7 @@ public final class BookPropertiesDialog {
                 language.getValue().toLanguageTag(),
                 rights.getText(),
                 properties.identifier());
-        return Optional.of(new Edit(edited, coverPicker.chosen()));
+        return Optional.of(new Edit(edited, coverPicker.chosen(), notes.synchronizeNotes()));
     }
 
     /**

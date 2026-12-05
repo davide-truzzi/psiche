@@ -326,6 +326,12 @@ public final class BookFolder {
         media.synchronizeNotes();
     }
 
+    /** The book's properties file, {@code media/book.properties}, which may not exist yet. */
+    public Path propertiesFile() {
+
+        return root.resolve(PROPERTIES_PATH);
+    }
+
     /** The book's properties as last saved, with defaults for what is not saved yet. */
     public BookProperties properties() {
 

@@ -194,6 +194,19 @@ public final class NotesPane extends StackPane {
         counts.clear();
     }
 
+    /** True if the open book's notes go into Git. */
+    public boolean notesSynchronized() {
+
+        return board.notesSynchronized();
+    }
+
+    /** Takes that the open book's notes go into Git from now on, and shows the board again to say so on its cards. */
+    public void setNotesSynchronized(boolean notesSynchronized) {
+
+        board.setNotesSynchronized(notesSynchronized);
+        reloadShown();
+    }
+
     /** Names the switch's right half after {@code title}, the book's new title. */
     public void setBookTitle(String title) {
 
@@ -233,10 +246,10 @@ public final class NotesPane extends StackPane {
     }
 
     /**
-     * Reads again the notes of the board shown, if any, as an import may have changed them, or a note could not leave
-     * the board.
+     * Reads again the notes of the board shown, if any, as an import or a Synchronize may have changed them, or a note
+     * could not leave the board.
      */
-    void reloadShown() {
+    public void reloadShown() {
 
         if (notes.chapter() != null)
             open(notes.store(), notes.chapter());
