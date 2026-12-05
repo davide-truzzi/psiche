@@ -43,11 +43,11 @@ import static it.infog.psiche.notes.NoteFolders.removeIfEmpty;
 import static it.infog.psiche.notes.NoteFolders.writeAtomically;
 
 /**
- * A book's chapter notes, kept in {@code notes/} at the book's root, outside Git. Each chapter with notes has a folder
- * named like the chapter's file, without {@code .md}, holding one folder per note, named by the note's id: in it,
- * {@code note.md} holds the text, {@code note.properties} the note's place, size, colour, tag and pin and the name
- * of the file it carries, and the file itself sits beside them. The chapter's folder also keeps
- * {@code board.properties}, where its board was last looked at.
+ * A book's chapter notes, kept in {@code notes/} at the book's root, outside Git unless the book synchronizes them.
+ * Each chapter with notes has a folder named like the chapter's file, without {@code .md}, holding one folder per note,
+ * named by the note's id: in it, {@code note.md} holds the text, {@code note.properties} the note's place, size,
+ * colour, tag and pin and the name of the file it carries, and the file itself sits beside them. The chapter's folder
+ * also keeps {@code board.properties}, where its board was last looked at.
  * <p>
  * The whole book has a board of its own, kept the same way in the folder {@value #BOOK}, a name no chapter may take:
  * every method that takes a chapter takes {@link #BOOK} for it.
@@ -60,6 +60,16 @@ public final class NoteStore {
 
     /** The book's own board, given where a chapter is asked for. */
     public static final String BOOK = BookFolder.BOOK_NOTES;
+    /** The line of the book's {@code .gitignore} that keeps the notes out of Git, until the book synchronizes them. */
+    public static final String GIT_IGNORE = "notes/";
+    /**
+     * The lines of the book's {@code .gitignore} once the book synchronizes its notes: where each board was last looked
+     * at, and what Psiche writes with a dot first (temporary files, import folders, the remembered fingerprints) stay
+     * on this computer.
+     */
+    public static final List<String> SYNCHRONIZED_GIT_IGNORE = List.of(
+            "notes/*/" + NoteFolders.BOARD_FILE,
+            "notes/**/.*");
 
     private static final DateTimeFormatter ID_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
     // Where a board was last looked at, in its properties.

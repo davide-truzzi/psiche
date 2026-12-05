@@ -3,6 +3,7 @@ package it.infog.psiche.ui;
 import it.infog.psiche.book.Chapter;
 import it.infog.psiche.git.model.FileRevision;
 import it.infog.psiche.markdown.MarkdownRenderer;
+import it.infog.psiche.notes.NoteStore;
 import it.infog.psiche.settings.Keychain;
 import it.infog.psiche.settings.Settings;
 import it.infog.psiche.settings.model.Preferences;
@@ -109,7 +110,7 @@ public final class BookWorkspace extends BorderPane implements AutoCloseable {
         unsavedChanges = new UnsavedChanges(chapterEditor, this::window);
         gitControls = new GitControls(() -> unsavedChanges.settle("Save them before committing?"),
                 this::committed, statusBar, this::reportError, keychain);
-        Runnable keepNotesOutOfGit = () -> gitControls.ignore("notes/", "Keep chapter notes out of Git",
+        Runnable keepNotesOutOfGit = () -> gitControls.ignore(NoteStore.GIT_IGNORE, "Keep chapter notes out of Git",
                 "Notes are kept out of Git");
         notes = new NotesPane(statusBar, this::reportError, keepNotesOutOfGit::run, browser);
         notesTransfer = new NotesTransfer(notes, statusBar, this::reportError, this::window, keepNotesOutOfGit);

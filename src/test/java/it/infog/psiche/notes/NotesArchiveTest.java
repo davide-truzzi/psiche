@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
@@ -321,17 +322,49 @@ class NotesArchiveTest {
     }
 
     @Test
-    void anExportRemembersWhatItHoldsButABackupDoesNot() throws IOException {
+    void anExportRemembersWhatItHoldsOnThisComputerOnlyButABackupDoesNot() throws IOException {
         NoteStore laptop = laptop();
         Note note = laptop.create("01-alba", LAYOUT);
         Path properties = laptopNotes().resolve("01-alba").resolve(note.id()).resolve(NoteFolders.PROPERTIES_FILE);
+        Path prints = laptopNotes().resolve(RememberedPrints.FILE);
+        String before = Files.readString(properties);
 
         new NotesArchive(laptop).backup(tempDir.resolve("backup.zip"), MANIFEST, NONE);
-        String afterBackup = Files.readString(properties);
-        export(laptop);
+        boolean rememberedByBackup = Files.exists(prints);
+        Path zip = export(laptop);
 
-        assertThat(afterBackup).doesNotContain(NotePrints.CONTENT_KEY);
-        assertThat(Files.readString(properties)).contains(NotePrints.CONTENT_KEY, NotePrints.LAYOUT_KEY);
+        assertThat(rememberedByBackup).isFalse();
+        assertThat(prints).content().contains(note.id() + ".content=", note.id() + ".layout=");
+        assertThat(properties).hasContent(before);
+        try (ZipFile file = new ZipFile(zip.toFile())) {
+            assertThat(file.stream().map(ZipEntry::getName)).noneMatch(name -> name.contains(RememberedPrints.FILE));
+        }
+    }
+
+    @Test
+    void fingerprintsANoteKeptBefore0_10_0MoveOutOfItAndStillTellWhatChanged() throws IOException {
+        NoteStore laptop = laptop();
+        Note note = laptop.create("01-alba", LAYOUT);
+        laptop.saveText("01-alba", note.id(), "First thought.");
+        importInto(desktop(), export(laptop));
+        // As Psiche kept them before 0.10.0: in the note's own properties.
+        Path prints = desktopNotes().resolve(RememberedPrints.FILE);
+        Path properties = desktopNotes().resolve("01-alba").resolve(note.id()).resolve(NoteFolders.PROPERTIES_FILE);
+        String remembered = Files.readString(prints).lines()
+                .filter(line -> line.startsWith(note.id()))
+                .map(line -> line.replace(note.id() + ".content=", NotePrints.FORMER_CONTENT_KEY + "=")
+                        .replace(note.id() + ".layout=", NotePrints.FORMER_LAYOUT_KEY + "="))
+                .collect(Collectors.joining("\n", "", "\n"));
+        Files.writeString(properties, Files.readString(properties) + remembered);
+        Files.delete(prints);
+
+        laptop.saveText("01-alba", note.id(), "Second thought, on the train.");
+        ImportReport report = importInto(desktop(), export(laptop));
+
+        assertThat(report).isEqualTo(new ImportReport(0, 1, 0));
+        assertThat(desktop().notes("01-alba")).extracting(Note::text).containsExactly("Second thought, on the train.");
+        assertThat(properties).content().doesNotContain(NotePrints.FORMER_CONTENT_KEY, NotePrints.FORMER_LAYOUT_KEY);
+        assertThat(prints).content().contains(note.id() + ".content=");
     }
 
     @Test

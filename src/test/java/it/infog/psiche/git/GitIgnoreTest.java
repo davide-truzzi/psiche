@@ -59,6 +59,45 @@ class GitIgnoreTest extends GitBookTest {
     }
 
     @Test
+    void trackingTheNotesBringsThemAndTheBinInButNotBoardsNorDotFiles() throws Exception {
+        write("chapters/01-alba.md", DEPARTURE);
+        write("media/book.properties", "title=Alba\n");
+        write(".gitignore", "notes/\nmedia/*-del-[0-9]*/\n");
+        commitAll("First draft");
+        write("notes/01-alba/20261205-0930-ab12/note.md", "Marco lies.");
+        write("notes/01-alba/20261205-0930-ab12/note.properties", "x=40\n");
+        write("notes/01-alba/20261205-0930-ab12/castello.jpg", "jpg");
+        write("notes/01-alba/20261205-0930-ab12/.castello.jpg123.tmp", "half a copy");
+        write("notes/01-alba/board.properties", "zoom=1.0\n");
+        write("notes/_book/board.properties", "zoom=0.8\n");
+        write("notes/01-alba-del-2026-12-05-10-00-00/20261205-0931-cd34/note.md", "Binned.");
+        write("notes/01-alba/.import-42/20261205-0932-ef56/note.md", "Being imported.");
+        write("notes/.prints.properties", "20261205-0930-ab12.content=abc\n");
+        write("media/book.properties", "title=Alba\nnotesSynchronized=true\n");
+        write("chapters/01-alba.md", DEPARTURE + "Not committed.\n");
+        List<String> keptOut = List.of("notes/*/board.properties", "notes/**/.*");
+
+        boolean tracked = repository.gitignore().track("notes/", keptOut, bookRoot.resolve("notes"),
+                List.of(bookRoot.resolve("media/book.properties")), "Synchronize notes");
+
+        assertThat(tracked).isTrue();
+        assertThat(Files.readString(bookRoot.resolve(".gitignore")))
+                .isEqualTo("media/*-del-[0-9]*/\nnotes/*/board.properties\nnotes/**/.*\n");
+        RevCommit last = git.log().setMaxCount(1).call().iterator().next();
+        assertThat(last.getShortMessage()).isEqualTo("Synchronize notes");
+        assertThat(filesIn(last)).containsExactlyInAnyOrder(".gitignore", "chapters/01-alba.md",
+                "media/book.properties",
+                "notes/01-alba/20261205-0930-ab12/note.md",
+                "notes/01-alba/20261205-0930-ab12/note.properties",
+                "notes/01-alba/20261205-0930-ab12/castello.jpg",
+                "notes/01-alba-del-2026-12-05-10-00-00/20261205-0931-cd34/note.md");
+        assertThat(git.status().call().getModified()).containsExactly("chapters/01-alba.md");
+        assertThat(git.status().call().getUntracked()).isEmpty();
+        assertThat(repository.gitignore().track("notes/", keptOut, bookRoot.resolve("notes"), List.of(), "Again"))
+                .isFalse();
+    }
+
+    @Test
     void anIgnoredPatternGoesOnALineOfItsOwn() throws Exception {
         write("chapters/01-departure.md", DEPARTURE);
         write(".gitignore", "*.bak");

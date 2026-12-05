@@ -80,7 +80,9 @@ public final class NotesArchive {
      */
     public void export(Path zip, NotesManifest manifest, CopyProgress progress) {
 
-        notes().forEach(this::rememberPrints);
+        RememberedPrints prints = RememberedPrints.read(store);
+        notes().forEach(folder -> remember(prints, folder));
+        prints.save();
         write(zip, manifest, progress);
     }
 
@@ -140,23 +142,18 @@ public final class NotesArchive {
         return subfolders(store.root()).stream().flatMap(folder -> subfolders(folder).stream());
     }
 
-    /** Keeps in the note in {@code folder} the fingerprints of what it is now, as the export holds it. */
-    private void rememberPrints(Path folder) {
+    /** Remembers in {@code prints} the fingerprints of the note in {@code folder} as the export holds it. */
+    private static void remember(RememberedPrints prints, Path folder) {
 
         Note note = readNote(folder).orElse(null);
         if (note == null)
             return;
 
         try {
-            String content = NotePrints.content(note);
-            String layout = NotePrints.layout(note);
-            store.updateProperties(folder, properties -> {
-                properties.setProperty(NotePrints.CONTENT_KEY, content);
-                properties.setProperty(NotePrints.LAYOUT_KEY, layout);
-            });
+            prints.remember(note.id(), NotePrints.content(note), NotePrints.layout(note));
         } catch (UncheckedIOException e) {
             // Deleted from the board while the export ran: it is not exported either.
-            log.warn("Not remembering the note in {}: it cannot be written", folder, e);
+            log.warn("Not remembering the note in {}: its file cannot be read", folder, e);
         }
     }
 

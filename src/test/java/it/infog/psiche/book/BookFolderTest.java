@@ -199,6 +199,22 @@ class BookFolderTest {
     }
 
     @Test
+    void notesStayOutOfGitUntilTheBookSynchronizesThemAndSavedPropertiesKeepThat() throws IOException {
+        BookFolder book = BookFolder.open(book("romanzo"));
+        book.saveProperties(book.properties());
+
+        boolean before = book.notesSynchronized();
+        String savedBefore = Files.readString(book.mediaDir().resolve("book.properties"));
+        book.synchronizeNotes();
+        book.saveProperties(book.properties());
+
+        assertThat(before).isFalse();
+        assertThat(savedBefore).contains("notesSynchronized=false");
+        assertThat(book.notesSynchronized()).isTrue();
+        assertThat(book.mediaDir().resolve("book.properties")).content().contains("notesSynchronized=true");
+    }
+
+    @Test
     void thePageMeasureFollowsTheLanguageUntilOneIsChosen() throws IOException {
         BookFolder book = BookFolder.open(book("romanzo"));
         Files.writeString(book.mediaDir().resolve("book.properties"), "language=it-IT\n");

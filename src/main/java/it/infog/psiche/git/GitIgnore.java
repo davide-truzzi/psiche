@@ -58,34 +58,51 @@ public final class GitIgnore {
 
     /**
      * Brings into Git the files of {@code folder} that the line {@code dropped} of the book's {@code .gitignore} kept
-     * out, but for those the line {@code keptOut} keeps out in its place: changes {@code .gitignore} so, and commits it
-     * alone with the files of {@code folder} that Git now sees, with {@code message}.
+     * out, but for those the line {@code keptOut} keeps out in its place: the one line, and no other file, of
+     * {@link #track(String, List, Path, List, String)}.
      *
-     * @param folder a folder of the book
      * @return false if {@code .gitignore} already had {@code keptOut} and not {@code dropped}, so nothing was committed
      * @throws GitCommandException if the commit fails
      */
     public boolean track(String dropped, String keptOut, Path folder, String message) {
 
+        return track(dropped, List.of(keptOut), folder, List.of(), message);
+    }
+
+    /**
+     * Brings into Git the files of {@code folder} that the line {@code dropped} of the book's {@code .gitignore} kept
+     * out, but for those the lines {@code keptOut} keep out in its place: changes {@code .gitignore} so, and commits it
+     * alone with the files of {@code folder} that Git now sees and {@code alongside}, with {@code message}.
+     *
+     * @param folder    a folder of the book
+     * @param alongside files of the book changed with it, such as the setting that asked for it
+     * @return false if {@code .gitignore} already had every line of {@code keptOut} and not {@code dropped}, so nothing
+     *         was committed
+     * @throws GitCommandException if the commit fails
+     */
+    public boolean track(String dropped, List<String> keptOut, Path folder, List<Path> alongside, String message) {
+
         Path file = file();
         try {
             List<String> lines = Files.exists(file) ? Files.readAllLines(file, StandardCharsets.UTF_8) : List.of();
             List<String> kept = new ArrayList<>(lines.stream().filter(line -> !line.strip().equals(dropped)).toList());
-            boolean hasKeptOut = kept.stream().map(String::strip).anyMatch(keptOut::equals);
-            if (hasKeptOut && kept.size() == lines.size())
+            List<String> missing = keptOut.stream()
+                    .filter(pattern -> kept.stream().map(String::strip).noneMatch(pattern::equals))
+                    .toList();
+            if (missing.isEmpty() && kept.size() == lines.size())
                 return false;
 
-            if (!hasKeptOut)
-                kept.add(keptOut);
+            kept.addAll(missing);
             Files.writeString(file, String.join("\n", kept) + "\n", StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot update " + file, e);
         }
 
-        //the folder's files Git sees now, beside .gitignore
+        //the folder's files Git sees now, beside .gitignore and the files changed with it
         String prefix = BookRepository.repositoryPath(repository, folder) + "/";
         Path workTree = repository.getWorkTree().toPath();
         List<Path> files = new ArrayList<>(List.of(file));
+        files.addAll(alongside);
         book.status().getUntracked().stream().filter(path -> path.startsWith(prefix)).map(workTree::resolve)
                 .forEach(files::add);
         book.commitOnly(message, files);

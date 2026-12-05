@@ -31,6 +31,7 @@ final class BookMedia {
     static final List<String> COVER_FILES = List.of("cover.jpg", "cover.png");
 
     private static final String PAGE_COUNT = "pageCount";
+    private static final String NOTES_SYNCHRONIZED = "notesSynchronized";
     private static final String PROPERTIES_COMMENT = "Book properties, edited in Psiche Writer: Book properties…";
 
     private final Path folder;
@@ -116,6 +117,22 @@ final class BookMedia {
         storeProperties(saved);
     }
 
+    // Notes
+
+    /** True once the book's notes go into Git with its chapters, so they travel with Synchronize. */
+    boolean notesSynchronized() {
+
+        return Boolean.parseBoolean(loadProperties().getProperty(NOTES_SYNCHRONIZED));
+    }
+
+    /** Keeps in {@code media/book.properties} that the book's notes go into Git from now on, for good. */
+    void synchronizeNotes() {
+
+        Properties saved = loadProperties();
+        saved.setProperty(NOTES_SYNCHRONIZED, "true");
+        storeProperties(saved);
+    }
+
     // Properties
 
     /**
@@ -137,8 +154,9 @@ final class BookMedia {
     }
 
     /**
-     * Writes the properties to {@code media/book.properties}, keeping any other entries the file has, and puts the
-     * default ebook stylesheet in {@code media/} if it has none.
+     * Writes the properties to {@code media/book.properties}, keeping any other entries the file has, with notes not
+     * synchronized unless the file says they are, and puts the default ebook stylesheet in {@code media/} if it has
+     * none.
      *
      * @throws IllegalArgumentException if the title is blank
      */
@@ -155,6 +173,8 @@ final class BookMedia {
         saved.setProperty("language", properties.language());
         saved.setProperty("rights", properties.rights().strip());
         saved.setProperty(IDENTIFIER_KEY, properties.identifier());
+        // Off until the author turns it on, written out so the file shows the choice.
+        saved.putIfAbsent(NOTES_SYNCHRONIZED, "false");
         storeProperties(saved);
 
         ensureStyle();

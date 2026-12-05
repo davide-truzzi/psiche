@@ -13,6 +13,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Optional;
+import java.util.Properties;
 
 /**
  * A note's two fingerprints, which an import compares to tell which side changed it since the last export or import
@@ -22,10 +23,13 @@ import java.util.Optional;
  */
 final class NotePrints {
 
-    /** Where a note keeps the fingerprint of its content at its last export or import here. */
-    static final String CONTENT_KEY = "contentPrint";
-    /** Where a note keeps the fingerprint of its place, size, colour and pin at its last export or import here. */
-    static final String LAYOUT_KEY = "layoutPrint";
+    /**
+     * Where a note kept the fingerprint of its content in its own properties, before 0.10.0; now in
+     * {@link RememberedPrints}.
+     */
+    static final String FORMER_CONTENT_KEY = "contentPrint";
+    /** Where a note kept the fingerprint of its place, size, colour and pin, before 0.10.0. */
+    static final String FORMER_LAYOUT_KEY = "layoutPrint";
 
     // A file named but gone from the note's folder.
     private static final long MISSING = -1;
@@ -62,6 +66,19 @@ final class NotePrints {
         String pinned = pin.map(each -> "," + each.paragraph() + "," + each.text()).orElse("");
         return hash(layout.x() + "," + layout.y() + "," + layout.width() + "," + layout.height() + ","
                 + layout.color().key() + pinned);
+    }
+
+    /** True if a note's {@code properties} still hold the fingerprints notes kept before 0.10.0. */
+    static boolean hasFormerKeys(Properties properties) {
+
+        return properties.containsKey(FORMER_CONTENT_KEY) || properties.containsKey(FORMER_LAYOUT_KEY);
+    }
+
+    /** Takes the fingerprints notes kept before 0.10.0 out of a note's {@code properties}. */
+    static void forget(Properties properties) {
+
+        properties.remove(FORMER_CONTENT_KEY);
+        properties.remove(FORMER_LAYOUT_KEY);
     }
 
     private static long size(Path file) {

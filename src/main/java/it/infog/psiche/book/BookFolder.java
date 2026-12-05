@@ -24,7 +24,7 @@ import java.util.stream.Stream;
  * A book on disk: a directory holding {@code chapters/} with one Markdown file per chapter, and {@code media/}. Besides
  * the chapters' images, {@code media/} holds what an ebook of the book needs: its properties in
  * {@code book.properties}, the cover as {@code cover.jpg} or {@code cover.png}, and the ebook's {@code style.css}.
- * A book with chapter notes also has {@code notes/}, which Git leaves out.
+ * A book with chapter notes also has {@code notes/}, which Git leaves out unless the book synchronizes its notes.
  */
 public final class BookFolder {
 
@@ -312,6 +312,18 @@ public final class BookFolder {
     public void savePageMeasure(PageMeasure measure) {
 
         media.savePageMeasure(measure);
+    }
+
+    /** True once the book's notes go into Git with its chapters, so they travel with Synchronize; never undone. */
+    public boolean notesSynchronized() {
+
+        return media.notesSynchronized();
+    }
+
+    /** Keeps in the book's properties that its notes go into Git from now on; Git itself is the caller's. */
+    public void synchronizeNotes() {
+
+        media.synchronizeNotes();
     }
 
     /** The book's properties as last saved, with defaults for what is not saved yet. */

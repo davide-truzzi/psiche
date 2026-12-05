@@ -45,8 +45,9 @@ import static it.infog.psiche.notes.NoteFolders.subfolders;
 import static it.infog.psiche.notes.NoteFolders.writeAtomically;
 
 /**
- * One import of an export of notes into the book's, merging by note id. Each note keeps the fingerprints of its
- * content and of its layout at its last export or import here, which tell which side changed it since:
+ * One import of an export of notes into the book's, merging by note id. This computer remembers the fingerprints of
+ * each note's content and layout at its last export or import here, in {@link RememberedPrints}, which tell which side
+ * changed it since:
  * <ul>
  *     <li>a note this computer lacks is added, in the folder the zip has it in;</li>
  *     <li>content changed only in the zip is taken; changed only here, kept; changed on both, the zip's is added
@@ -70,6 +71,7 @@ final class ArchiveImport {
     private final Path root;
     private final ZipFile zip;
     private final CopyProgress progress;
+    private final RememberedPrints prints;
     private final long total;
     private long done;
     private int added;
@@ -95,6 +97,7 @@ final class ArchiveImport {
         this.root = store.root();
         this.zip = zip;
         this.progress = progress;
+        this.prints = RememberedPrints.read(store);
         this.total = Collections.list(zip.entries()).stream().mapToLong(entry -> Math.max(0, entry.getSize())).sum();
     }
 
@@ -117,16 +120,20 @@ final class ArchiveImport {
             }
         }
 
-        //merge
+        //merge, remembering what each note merged so far was imported as, even if a later one fails
         Map<String, Path> here = notesHere();
-        for (ZipNote note : notes.values()) {
-            Path mine = here.get(note.id());
-            if (mine == null)
-                here.put(note.id(), add(note));
-            else
-                merge(note, mine);
-            done += note.files().values().stream().mapToLong(ZipEntry::getSize).sum();
-            progress.copied(done, total);
+        try {
+            for (ZipNote note : notes.values()) {
+                Path mine = here.get(note.id());
+                if (mine == null)
+                    here.put(note.id(), add(note));
+                else
+                    merge(note, mine);
+                done += note.files().values().stream().mapToLong(ZipEntry::getSize).sum();
+                progress.copied(done, total);
+            }
+        } finally {
+            prints.save();
         }
 
         //the boards' views and the marks of deleted folders, where this computer has none
@@ -185,10 +192,12 @@ final class ArchiveImport {
             Path properties = work.resolve(PROPERTIES_FILE);
             Properties written = PropertiesFiles.readLeniently(properties);
             Note read = readNote(work).orElseThrow(() -> new IOException("Cannot read the note " + note.id()));
-            written.setProperty(NotePrints.CONTENT_KEY, NotePrints.content(read));
-            written.setProperty(NotePrints.LAYOUT_KEY, NotePrints.layout(read));
+            // Before the move: the fingerprint reads the size of the file where the note is now.
+            String content = NotePrints.content(read);
+            NotePrints.forget(written);
             PropertiesFiles.write(properties, written, "");
             move(work, target);
+            prints.remember(note.id(), content, NotePrints.layout(read));
         } finally {
             deleteTree(work);
         }
@@ -209,9 +218,8 @@ final class ArchiveImport {
 
         //what changed, and where
         Theirs theirs = read(note);
-        Properties base = PropertiesFiles.readLeniently(mine.resolve(PROPERTIES_FILE));
-        String baseContent = base.getProperty(NotePrints.CONTENT_KEY, "");
-        String baseLayout = base.getProperty(NotePrints.LAYOUT_KEY, "");
+        String baseContent = prints.content(note.id());
+        String baseLayout = prints.layout(note.id());
         String myContent = NotePrints.content(current);
         String theirContent = NotePrints.content(theirs.text(), theirs.file(), theirs.fileSize());
         String myLayout = NotePrints.layout(current);
@@ -249,9 +257,8 @@ final class ArchiveImport {
             if (contentTaken)
                 file.ifPresentOrElse(name -> properties.setProperty(FILE_KEY, name),
                         () -> properties.remove(FILE_KEY));
-            properties.setProperty(NotePrints.CONTENT_KEY, theirContent);
-            properties.setProperty(NotePrints.LAYOUT_KEY, theirLayoutPrint);
         });
+        prints.remember(note.id(), theirContent, theirLayoutPrint);
 
         if (contentChangedThere && !contentTaken)
             duplicated++;
@@ -291,12 +298,13 @@ final class ArchiveImport {
             putLayout(written, placed);
             putPin(written, Optional.empty());
             written.setProperty(DUPLICATE_KEY, "true");
-            written.setProperty(NotePrints.CONTENT_KEY, content);
-            written.setProperty(NotePrints.LAYOUT_KEY, NotePrints.layout(placed, Optional.empty()));
+            NotePrints.forget(written);
             PropertiesFiles.write(properties, written, "");
 
             // The new id's folder is made empty, so no other note takes it, then the duplicate takes its place.
-            move(work, store.newNoteFolder(folder), StandardCopyOption.REPLACE_EXISTING);
+            Path target = store.newNoteFolder(folder);
+            move(work, target, StandardCopyOption.REPLACE_EXISTING);
+            prints.remember(target.getFileName().toString(), content, NotePrints.layout(placed, Optional.empty()));
         } finally {
             deleteTree(work);
         }
