@@ -29,6 +29,8 @@ final class CardFiles implements NoteFileActions {
 
     // A short note given a file grows to this height, to show the file.
     private static final double WITH_FILE_HEIGHT = 250;
+    private static final String ATTACHED_HERE_ONLY = "Attached %s. It is over " + NoteStore.GIT_FILE_LIMIT_MB
+            + " MB, so it stays on this computer: Export notes takes it to another";
 
     private final NoteBoard board;
     private final NoteFiles files;
@@ -135,8 +137,7 @@ final class CardFiles implements NoteFileActions {
             board.layoutChanged(card);
         }
         statusBar.info(staysHere(copy)
-                ? "Attached %s. It is over %d MB, so it stays on this computer: Export notes takes it to another"
-                        .formatted(copy.getFileName(), NoteStore.GIT_FILE_LIMIT_MB)
+                ? ATTACHED_HERE_ONLY.formatted(copy.getFileName())
                 : "Attached " + copy.getFileName());
         if (replaced)
             board.binned();
@@ -154,7 +155,7 @@ final class CardFiles implements NoteFileActions {
     private boolean staysHere(Path file) {
 
         try {
-            return board.notesSynchronized() && Files.size(file) > NoteStore.GIT_FILE_LIMIT;
+            return NoteStore.staysOnThisComputer(board.notesSynchronized(), Files.size(file));
         } catch (IOException e) {
             return false;
         }

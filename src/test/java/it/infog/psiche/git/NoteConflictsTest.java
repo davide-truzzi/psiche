@@ -9,7 +9,6 @@ import it.infog.psiche.notes.model.NoteLayout;
 import it.infog.psiche.notes.model.enums.NoteColor;
 
 import org.eclipse.jgit.api.Git;
-import org.eclipse.jgit.transport.RefSpec;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,12 +46,8 @@ class NoteConflictsTest extends GitBookTest {
         here.saveText(CHAPTER, shared.id(), "Marco lies about the letter.");
         commitAll("First draft");
 
-        Path backup = Files.createDirectories(tempDir.resolve("Backup"));
-        String saved = repository.remote().connect(folder(backup));
-        repository.push(Optional.empty(), Duration.ZERO);
-        Path device = tempDir.resolve("other-device");
-        other = Git.cloneRepository().setURI(saved).setDirectory(device.toFile()).call();
-        there = new NoteStore(device.resolve("notes"));
+        other = otherDevice();
+        there = new NoteStore(other.getRepository().getWorkTree().toPath().resolve("notes"));
         repository.keepBothVersions(new ConflictCopies(bookRoot.resolve("notes"), new NoteConflicts(here)));
     }
 
@@ -149,12 +144,8 @@ class NoteConflictsTest extends GitBookTest {
         assertThat(report.copies()).isEmpty();
     }
 
-    /** Commits all the other device's changes and sends them, as its Synchronize would. */
     private void sendFromTheOtherDevice() throws Exception {
 
-        other.add().addFilepattern(".").call();
-        other.add().addFilepattern(".").setUpdate(true).call();
-        other.commit().setMessage("From the other device").call();
-        other.push().setRemote(BookRepository.REMOTE).setRefSpecs(new RefSpec("HEAD:refs/heads/" + BRANCH)).call();
+        commitAllAndPush(other, BookRepository.REMOTE);
     }
 }

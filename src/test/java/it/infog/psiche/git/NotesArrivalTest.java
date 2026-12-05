@@ -51,11 +51,8 @@ class NotesArrivalTest extends GitBookTest {
         write("chapters/" + CHAPTER + ".md", DEPARTURE);
         write(".gitignore", "notes/\n");
         commitAll("First draft");
-        Path backup = Files.createDirectories(tempDir.resolve("Backup"));
-        String saved = repository.remote().connect(folder(backup));
-        repository.push(Optional.empty(), Duration.ZERO);
-        device = tempDir.resolve("other-device");
-        other = Git.cloneRepository().setURI(saved).setDirectory(device.toFile()).call();
+        other = otherDevice();
+        device = other.getRepository().getWorkTree().toPath();
 
         // As an export and an import of the notes left them on both devices.
         here = new NoteStore(bookRoot.resolve("notes"));

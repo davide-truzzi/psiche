@@ -11,6 +11,8 @@
   takes them to another computer. A computer that kept its own notes merges them with those Synchronize brings in,
   after saving them to a backup zip beside the book's folder. A note changed on both computers is kept twice: yours
   stays, and the other computer's version is placed beside it, with the red band.
+- **The red band says "Changed on both computers"**, in place of "Duplicate on Import", as Synchronize now marks
+  notes with it too.
 - **Light theme**: in **Preferences ▸ Theme**, **Light** gives the window a pale oat desk, with the preview's page set
   in a coffee-brown frame so it stands apart from the window; **Light, high contrast** strengthens its borders and
   grey text, as the dark high contrast does.

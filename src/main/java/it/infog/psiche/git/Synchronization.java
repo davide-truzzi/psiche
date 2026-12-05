@@ -252,13 +252,7 @@ final class Synchronization {
 
         List<Path> changed = new ArrayList<>();
         try (ObjectReader reader = repository.newObjectReader(); TreeWalk tree = new TreeWalk(reader)) {
-            if (from == null)
-                tree.addTree(new EmptyTreeIterator());
-            else
-                tree.addTree(new CanonicalTreeParser(null, reader, from.getTree()));
-            tree.addTree(to.getTree());
-            tree.setRecursive(true);
-            tree.setFilter(TreeFilter.ANY_DIFF);
+            compare(tree, reader, from, to, TreeFilter.ANY_DIFF);
             while (tree.next())
                 changed.add(file(tree.getPathString()));
         }
@@ -279,13 +273,7 @@ final class Synchronization {
         String prefix = BookRepository.repositoryPath(repository, folder);
         DirCache index = repository.readDirCache();
         try (ObjectReader reader = repository.newObjectReader(); TreeWalk tree = new TreeWalk(reader)) {
-            if (current == null)
-                tree.addTree(new EmptyTreeIterator());
-            else
-                tree.addTree(new CanonicalTreeParser(null, reader, current.getTree()));
-            tree.addTree(target.getTree());
-            tree.setRecursive(true);
-            tree.setFilter(PathFilter.create(prefix));
+            compare(tree, reader, current, target, PathFilter.create(prefix));
             while (tree.next()) {
                 String path = tree.getPathString();
                 boolean brought = tree.getRawMode(0) == 0 && tree.getRawMode(1) != 0;
@@ -295,6 +283,22 @@ final class Synchronization {
         }
 
         return false;
+    }
+
+    /**
+     * Readies {@code tree} to walk the files of {@code from}, or of no commit, beside those of {@code to}, the ones
+     * {@code filter} lets through.
+     */
+    private static void compare(TreeWalk tree, ObjectReader reader, RevCommit from, RevCommit to, TreeFilter filter)
+            throws IOException {
+
+        if (from == null)
+            tree.addTree(new EmptyTreeIterator());
+        else
+            tree.addTree(new CanonicalTreeParser(null, reader, from.getTree()));
+        tree.addTree(to.getTree());
+        tree.setRecursive(true);
+        tree.setFilter(filter);
     }
 
     /** The last commit both {@code ours} and {@code theirs} come from. */

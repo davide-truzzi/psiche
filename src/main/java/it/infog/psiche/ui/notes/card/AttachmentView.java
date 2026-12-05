@@ -1,6 +1,7 @@
 package it.infog.psiche.ui.notes.card;
 
 import it.infog.psiche.notes.NoteStore;
+import it.infog.psiche.notes.model.Note;
 import it.infog.psiche.notes.model.enums.FileKind;
 import it.infog.psiche.ui.common.FileLabels;
 
@@ -37,7 +38,8 @@ final class AttachmentView extends VBox {
     private final boolean notesSynchronized;
 
     /**
-     * @param recordedSize      the file's size when it was attached, as the note keeps it; -1 if not known
+     * @param recordedSize      the file's size when it was attached, as the note keeps it; {@link Note#UNKNOWN_SIZE}
+     *                          if not known
      * @param notesSynchronized true if the book's notes go into Git
      * @param open              opens the file in the system's default program
      */
@@ -112,7 +114,7 @@ final class AttachmentView extends VBox {
             return;
         }
 
-        boolean elsewhere = notesSynchronized && recordedSize > NoteStore.GIT_FILE_LIMIT;
+        boolean elsewhere = NoteStore.staysOnThisComputer(notesSynchronized, recordedSize);
         Label name = fileLabel(shortName() + "\n" + (elsewhere
                 ? "On another computer · " + FileLabels.readableSize(recordedSize)
                 : "File missing"));
@@ -124,8 +126,8 @@ final class AttachmentView extends VBox {
     private String sizeAndPlace() {
 
         long size = size();
-        String readable = size < 0 ? "" : FileLabels.readableSize(size);
-        return notesSynchronized && size > NoteStore.GIT_FILE_LIMIT ? readable + "\nOn this computer only" : readable;
+        String readable = size == Note.UNKNOWN_SIZE ? "" : FileLabels.readableSize(size);
+        return NoteStore.staysOnThisComputer(notesSynchronized, size) ? readable + "\nOn this computer only" : readable;
     }
 
     /** {@code picture}, an icon or a PDF's cover, beside {@code label}. */
@@ -149,13 +151,13 @@ final class AttachmentView extends VBox {
         return FileLabels.shortened(file.getFileName().toString());
     }
 
-    /** The file's size in bytes; -1 if it cannot be read. */
+    /** The file's size in bytes; {@link Note#UNKNOWN_SIZE} if it cannot be read. */
     private long size() {
 
         try {
             return Files.size(file);
         } catch (IOException e) {
-            return -1;
+            return Note.UNKNOWN_SIZE;
         }
     }
 }

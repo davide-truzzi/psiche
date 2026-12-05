@@ -20,6 +20,9 @@ import javafx.stage.Window;
  */
 final class NotesSection {
 
+    /** The option's name, on its box, on the button that confirms it, and as the message of the commit it makes. */
+    static final String SYNCHRONIZE_NOTES = "Synchronize notes";
+
     private static final String WARNING = ("Notes and their files go into the book's history and travel with "
             + "Synchronize. Pictures, audio, video and other large files make the history heavy, more so each time "
             + "they change: every version stays in it for good, on every computer. Files over %d MB stay on this "
@@ -30,9 +33,9 @@ final class NotesSection {
             .formatted(NoteStore.GIT_FILE_LIMIT_MB);
     private static final String CONFIRM = ("Synchronize notes cannot be turned off. The notes, and their files up to "
             + "%d MB, stay in the book's history for good.").formatted(NoteStore.GIT_FILE_LIMIT_MB);
-    private static final ButtonType SYNCHRONIZE = new ButtonType("Synchronize notes", ButtonData.OK_DONE);
+    private static final ButtonType SYNCHRONIZE = new ButtonType(SYNCHRONIZE_NOTES, ButtonData.OK_DONE);
 
-    private final CheckBox synchronize = new CheckBox("Synchronize notes");
+    private final CheckBox synchronize = new CheckBox(SYNCHRONIZE_NOTES);
     private final boolean inGit;
     private final boolean synchronizedAlready;
 

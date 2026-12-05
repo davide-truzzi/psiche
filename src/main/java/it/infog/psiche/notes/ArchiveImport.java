@@ -328,7 +328,7 @@ final class ArchiveImport {
             }
 
         Optional<String> file = attachmentName(properties, note.files().keySet().stream());
-        long size = file.map(note.files()::get).map(ZipEntry::getSize).orElse(-1L);
+        long size = file.map(note.files()::get).map(ZipEntry::getSize).orElse(Note.UNKNOWN_SIZE);
         return new Theirs(text, properties, file, size);
     }
 

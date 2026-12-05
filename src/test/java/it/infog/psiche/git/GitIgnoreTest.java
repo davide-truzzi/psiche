@@ -43,8 +43,8 @@ class GitIgnoreTest extends GitBookTest {
         write("media/book.properties", "title=Alba, changed\n");
         write("chapters/02-crossing.md", "Not committed.\n");
 
-        boolean tracked = repository.gitignore().track("media/*/", "media/*-del-[0-9]*/", bookRoot.resolve("media"),
-                "Keep chapter images in Git");
+        boolean tracked = repository.gitignore().track("media/*/", List.of("media/*-del-[0-9]*/"),
+                bookRoot.resolve("media"), List.of(), "Keep chapter images in Git");
 
         assertThat(tracked).isTrue();
         assertThat(Files.readString(bookRoot.resolve(".gitignore"))).isEqualTo("notes/\nmedia/*-del-[0-9]*/\n");
@@ -54,8 +54,8 @@ class GitIgnoreTest extends GitBookTest {
                 "media/book.properties", "media/01-departure/map.png", "media/03-la-fine-del-mondo/sea.png");
         assertThat(git.status().call().getModified()).containsExactly("media/book.properties");
         assertThat(git.status().call().getUntracked()).containsExactly("chapters/02-crossing.md");
-        assertThat(repository.gitignore().track("media/*/", "media/*-del-[0-9]*/", bookRoot.resolve("media"), "Again"))
-                .isFalse();
+        assertThat(repository.gitignore().track("media/*/", List.of("media/*-del-[0-9]*/"), bookRoot.resolve("media"),
+                List.of(), "Again")).isFalse();
     }
 
     @Test

@@ -38,14 +38,11 @@ class SynchronizationTest extends GitBookTest {
     @BeforeEach
     void connectTheBook() throws Exception {
 
-        backup = Files.createDirectories(tempDir.resolve("Backup"));
         write(DEPARTURE_FILE, DEPARTURE);
         commitAll("First draft");
-        String saved = repository.remote().connect(folder(backup));
-        repository.push(Optional.empty(), Duration.ZERO);
-
-        device = tempDir.resolve("other-device");
-        other = Git.cloneRepository().setURI(saved).setDirectory(device.toFile()).call();
+        other = otherDevice();
+        backup = tempDir.resolve("Backup");
+        device = other.getRepository().getWorkTree().toPath();
     }
 
     @AfterEach

@@ -283,7 +283,7 @@ public final class BookRepository implements AutoCloseable {
      */
     public SyncReport synchronize(Optional<Credentials> credentials, Duration timeout) {
 
-        return new Synchronization(this, git.getRepository(), untracked, copies).run(credentials, timeout);
+        return synchronization().run(credentials, timeout);
     }
 
     /**
@@ -299,7 +299,7 @@ public final class BookRepository implements AutoCloseable {
      */
     public RemoteState checkRemote(Optional<Credentials> credentials, Duration timeout) {
 
-        return new Synchronization(this, git.getRepository(), untracked, copies).check(credentials, timeout);
+        return synchronization().check(credentials, timeout);
     }
 
     /**
@@ -313,7 +313,7 @@ public final class BookRepository implements AutoCloseable {
      */
     public String adopt(Optional<Credentials> credentials) {
 
-        return new Synchronization(this, git.getRepository(), untracked, copies).adopt(credentials);
+        return synchronization().adopt(credentials);
     }
 
     /**
@@ -396,6 +396,12 @@ public final class BookRepository implements AutoCloseable {
     private static Commit commitOf(RevCommit commit) {
 
         return new Commit(shortId(commit), commit.getShortMessage());
+    }
+
+    /** A Synchronize, or a look at the remote, as the book is readied for it now. */
+    private Synchronization synchronization() {
+
+        return new Synchronization(this, git.getRepository(), untracked, copies);
     }
 
     /** Brings {@code info/exclude} in step with the large files on disk, if the book keeps any out of Git. */

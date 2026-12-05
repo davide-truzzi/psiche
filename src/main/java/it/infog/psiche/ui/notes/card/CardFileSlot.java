@@ -1,5 +1,7 @@
 package it.infog.psiche.ui.notes.card;
 
+import it.infog.psiche.notes.model.Note;
+
 import javafx.scene.image.Image;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
@@ -18,8 +20,8 @@ final class CardFileSlot extends VBox {
     private final Runnable open;
     private final BooleanSupplier notesSynchronized;
     private AttachmentView attachment;
-    // The size of the file shown when it was attached, as the note keeps it; -1 if not known.
-    private long recordedSize = -1;
+    // The size of the file shown when it was attached, as the note keeps it, if known.
+    private long recordedSize = Note.UNKNOWN_SIZE;
     // Shown in the file's place while a file is copied into the note.
     private AttachmentView copying;
 
@@ -52,13 +54,14 @@ final class CardFileSlot extends VBox {
      */
     void setFile(Optional<Path> file) {
 
-        setFile(file, file.equals(file()) ? recordedSize : -1);
+        setFile(file, file.equals(file()) ? recordedSize : Note.UNKNOWN_SIZE);
     }
 
     /**
      * Shows {@code file}, or nothing, in place of what was shown, a copy in progress included.
      *
-     * @param recordedSize the file's size when it was attached, as the note keeps it; -1 if not known
+     * @param recordedSize the file's size when it was attached, as the note keeps it; {@link Note#UNKNOWN_SIZE} if
+     *                     not known
      */
     void setFile(Optional<Path> file, long recordedSize) {
 
@@ -85,7 +88,7 @@ final class CardFileSlot extends VBox {
     void showCopying(String name, double done) {
 
         if (copying == null) {
-            copying = new AttachmentView(Path.of(name), -1, false, () -> {});
+            copying = new AttachmentView(Path.of(name), Note.UNKNOWN_SIZE, false, () -> {});
             getChildren().setAll(copying);
         }
         copying.showProgress(name, done);

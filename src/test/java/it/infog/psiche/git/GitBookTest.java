@@ -12,6 +12,8 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.Optional;
 
 /**
  * A book folder with a Git repository, for the tests of {@link BookRepository} and {@link BookHistory}: files are
@@ -82,6 +84,18 @@ abstract class GitBookTest {
     }
 
     /**
+     * Connects the book to a folder remote, {@code Backup} in the temporary folder, sends it there, and clones it as
+     * another device's copy, in {@code other-device}; the caller closes it.
+     */
+    Git otherDevice() throws Exception {
+
+        Path backup = Files.createDirectories(tempDir.resolve("Backup"));
+        String saved = repository.remote().connect(folder(backup));
+        repository.push(Optional.empty(), Duration.ZERO);
+        return Git.cloneRepository().setURI(saved).setDirectory(tempDir.resolve("other-device").toFile()).call();
+    }
+
+    /**
      * Writes {@code file} with {@code text} in {@code device}, another copy of the book or a host's own, commits it,
      * and pushes it to main on {@code remote}, a remote's name or a repository's folder.
      */
@@ -90,7 +104,17 @@ abstract class GitBookTest {
         Path written = device.getRepository().getWorkTree().toPath().resolve(file);
         Files.createDirectories(written.getParent());
         Files.writeString(written, text);
+        return commitAllAndPush(device, remote);
+    }
+
+    /**
+     * Commits every change in {@code device}, new, changed and deleted files, and pushes it to main on
+     * {@code remote}, as that device's Synchronize would.
+     */
+    static RevCommit commitAllAndPush(Git device, String remote) throws Exception {
+
         device.add().addFilepattern(".").call();
+        device.add().addFilepattern(".").setUpdate(true).call();
         RevCommit commit = device.commit().setMessage("From the other device").call();
         device.push().setRemote(remote).setRefSpecs(new RefSpec("HEAD:refs/heads/" + BRANCH)).call();
 

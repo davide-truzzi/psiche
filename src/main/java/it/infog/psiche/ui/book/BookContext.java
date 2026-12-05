@@ -7,11 +7,8 @@ import it.infog.psiche.book.model.enums.PageMeasure;
 import it.infog.psiche.export.model.enums.ExportFormat;
 import it.infog.psiche.git.BookRepository;
 import it.infog.psiche.git.exceptions.GitCommandException;
-import it.infog.psiche.git.model.ConflictCopies;
-import it.infog.psiche.git.model.UntrackedFolder;
 import it.infog.psiche.media.ChapterMedia;
 import it.infog.psiche.notes.NoteStore;
-import it.infog.psiche.notes.NotesSetAside;
 import it.infog.psiche.settings.Keychain;
 import it.infog.psiche.settings.Settings;
 import it.infog.psiche.ui.chapters.ChapterContext;
@@ -58,8 +55,6 @@ public final class BookContext implements AutoCloseable {
     private static final String NOT_A_BOOK = "A book's folder is the one holding the chapters and media folders. "
             + "Choose that folder, or any folder inside it.";
     private static final ButtonType CHOOSE_AGAIN = new ButtonType("Choose again", ButtonData.OK_DONE);
-    private static final String SYNCHRONIZE_NOTES = "Synchronize notes";
-    private static final String BRING_IN_NOTES = "Bring this computer's notes into Git";
 
     private final Label bookTitle = new Label(NO_BOOK);
     private final ReadOnlyBooleanWrapper bookOpen = new ReadOnlyBooleanWrapper();
@@ -80,11 +75,11 @@ public final class BookContext implements AutoCloseable {
     private final BookCreation creation;
     private final HistoryExport historyExport;
     private final RevisionExport revisionExport;
+    private final BookNotesSync notesSync;
 
     private BookFolder book;
     private BookRepository repository;
     private BookState state;
-    private NotesSetAside notesAside;
 
     /**
      * @param onOpened runs each time a book has opened, to reveal its parts
@@ -114,12 +109,13 @@ public final class BookContext implements AutoCloseable {
         creation = new BookCreation(unsavedChanges, gitControls, locations, settings, errors, window, this::openBook);
         historyExport = new HistoryExport(gitControls, exports, unsavedChanges::any, statusBar, errors, window);
         revisionExport = new RevisionExport(gitControls, exports, statusBar, errors, window);
+        notesSync = new BookNotesSync(gitControls, notesTransfer, errors, window);
 
         bookTitle.getStyleClass().add("book-title");
         statusBar.setOnPageMeasureChosen(this::choosePageMeasure);
         // An empty book that took its remote's is another book now: open it again, from its new files.
         gitControls.setOnBookTaken(() -> openBook(book.root()));
-        chapters.setOnSynchronized(this::synchronizedNotes);
+        chapters.setOnSynchronized(notesSync::synchronizedBook);
     }
 
     /** The open book's title, for the toolbar. */
@@ -232,7 +228,7 @@ public final class BookContext implements AutoCloseable {
                 gitControls.setAutoSync(remote.autoSync());
             }
             if (edit.synchronizeNotes() && !book.notesSynchronized())
-                synchronizeNotes();
+                notesSync.turnOn();
         });
     }
 
@@ -337,18 +333,7 @@ public final class BookContext implements AutoCloseable {
                 "Keep chapter images in Git");
         chapterWatch.start(book);
         chapters.show(book, repository, state);
-        // A synchronized book whose .gitignore keeps the notes out again, as an old copy of it may bring back.
-        if (repository != null && opened.notesSynchronized())
-            notesTransfer.readyForGit(() -> gitControls.track(NoteStore.GIT_IGNORE, NoteStore.SYNCHRONIZED_GIT_IGNORE,
-                    opened.notesDir(), SYNCHRONIZE_NOTES));
-        // Another computer may put the notes into Git: this computer's own then make way, and come back merged. A note
-        // both computers changed is kept twice.
-        notesAside = repository == null ? null : notesTransfer.setAsideForSync(opened).orElse(null);
-        if (notesAside != null)
-            repository.clearTheWay(new UntrackedFolder(opened.notesDir(), notesAside::setAside, notesAside::bringBack));
-        if (repository != null)
-            notesTransfer.conflictCopies().ifPresent(copier ->
-                    repository.keepBothVersions(new ConflictCopies(opened.notesDir(), copier)));
+        notesSync.opened(opened, repository);
         settings.bookOpened(book.root());
         onOpened.run();
         // After the commits above, on the Git thread, so a Synchronize it leads to finds them made.
@@ -417,6 +402,7 @@ public final class BookContext implements AutoCloseable {
         gitControls.setRepository(null, "");
         gitControls.setAutoSync(false);
         state = null;
+        notesSync.closed();
         bookOpen.set(false);
     }
 
@@ -475,50 +461,7 @@ public final class BookContext implements AutoCloseable {
         closeBook();
     }
 
-    /**
-     * Puts the open book's notes into Git from now on, as the author chose in Book properties: keeps it in the book's
-     * properties, readies the notes, then commits them with {@code .gitignore} and the properties, on the Git thread.
-     */
-    private void synchronizeNotes() {
-
-        try {
-            book.synchronizeNotes();
-        } catch (UncheckedIOException e) {
-            errors.report("Cannot save the book properties", e);
-            return;
-        }
-
-        BookFolder synced = book;
-        notesTransfer.readyForGit(() -> gitControls.bringIntoGit(NoteStore.GIT_IGNORE,
-                NoteStore.SYNCHRONIZED_GIT_IGNORE, synced.notesDir(), List.of(synced.propertiesFile()),
-                SYNCHRONIZE_NOTES));
-    }
-
     /** Asks for a book's folder, starting in {@code start}, and opens the book it belongs to. */
-    /**
-     * After a Synchronize: tells the author once if this computer's notes made way for those another computer put
-     * into Git, and were merged with them; and, if that computer has just started to synchronize the notes, readies
-     * this computer's and commits them, so they travel too.
-     */
-    private void synchronizedNotes() {
-
-        if (book == null || repository == null)
-            return;
-
-        Optional<Path> backup = notesAside == null ? Optional.empty() : notesAside.takeBackup();
-        backup.ifPresent(zip -> Dialogs.inform(window.get(), "Notes merged",
-                ("Another computer has started to synchronize this book's notes. This computer's notes are merged "
-                        + "with them: a note changed on both computers is kept twice, the other version beside it "
-                        + "with a red band.\n\nThis computer's notes as they were are in \"%s\", next to the "
-                        + "book's folder.").formatted(zip.getFileName())));
-
-        if (!book.notesSynchronized() || notesTransfer.notesSynchronized())
-            return;
-
-        BookFolder synced = book;
-        notesTransfer.readyForGit(() -> gitControls.commitChangeIfAny(BRING_IN_NOTES, List.of(synced.notesDir())));
-    }
-
     private void chooseBookFrom(Path start) {
 
         Dialogs.chooseDirectory(window.get(), CHOOSE_TITLE, start).ifPresent(this::openChosen);

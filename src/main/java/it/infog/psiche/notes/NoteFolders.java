@@ -69,7 +69,8 @@ final class NoteFolders {
 
             boolean duplicate = Boolean.parseBoolean(properties.getProperty(DUPLICATE_KEY));
             return Optional.of(new Note(folder.getFileName().toString(), text, layout(properties), duplicate,
-                    attachment(folder, properties), (long) number(properties, FILE_SIZE_KEY, -1), pin(properties)));
+                    attachment(folder, properties), (long) number(properties, FILE_SIZE_KEY, Note.UNKNOWN_SIZE),
+                    pin(properties)));
         } catch (IOException | UncheckedIOException e) {
             log.warn("Skipping the note in {}: it cannot be read", folder, e);
             return Optional.empty();

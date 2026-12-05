@@ -106,6 +106,15 @@ public final class NoteStore {
         detached = new DetachedNoteStore(root, clock);
     }
 
+    /**
+     * True if a note's file of {@code size} bytes stays on the computer it was attached on: the book's notes go into
+     * Git, and it is over {@link #GIT_FILE_LIMIT}.
+     */
+    public static boolean staysOnThisComputer(boolean notesSynchronized, long size) {
+
+        return notesSynchronized && size > GIT_FILE_LIMIT;
+    }
+
     /** The book's {@code notes/} folder, which may not exist yet. */
     Path root() {
 
@@ -144,7 +153,7 @@ public final class NoteStore {
 
         writeAtomically(folder.resolve(TEXT_FILE), "");
         saveLayout(chapter, id, layout);
-        return new Note(id, "", layout, false, Optional.empty(), -1, Optional.empty());
+        return new Note(id, "", layout, false, Optional.empty(), Note.UNKNOWN_SIZE, Optional.empty());
     }
 
     /**
@@ -236,7 +245,8 @@ public final class NoteStore {
     public void removeAttachment(String chapter, String id) {
 
         binFile(chapter, id);
-        updateProperties(noteFolder(chapter, id), properties -> putFile(properties, Optional.empty(), -1));
+        updateProperties(noteFolder(chapter, id),
+                properties -> putFile(properties, Optional.empty(), Note.UNKNOWN_SIZE));
     }
 
     /** Moves the note's file, if it has one on disk, to a copy of the note in Detached notes. */

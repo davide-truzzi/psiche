@@ -92,6 +92,9 @@ public final class NoteCard extends VBox {
     private static final PseudoClass FOUND = PseudoClass.getPseudoClass("found");
     private static final String COLOR_STYLE = "note-%s";
     private static final String DUPLICATE_STYLE = "note-duplicate";
+    private static final String BAND = "CHANGED ON BOTH COMPUTERS";
+    private static final String BAND_TOOLTIP = "This note and the one beside it were changed on two computers. Keep "
+            + "the version you want, and delete the other.";
 
     private final String id;
     private final Board board;
@@ -353,12 +356,14 @@ public final class NoteCard extends VBox {
         board.layoutChanged(this);
     }
 
-    /** The Duplicate on Import band, above the strip, with its own button to clear it. */
+    /**
+     * The Duplicate on Import band, above the strip, with its own button to clear it; it names what both an import and
+     * Synchronize mark with it.
+     */
     private HBox duplicateBand() {
 
-        Label tag = new Label("DUPLICATE ON IMPORT");
-        tag.setTooltip(new Tooltip("Changed on both computers since the last import or export. Keep the version you"
-                + " want, and delete the other."));
+        Label tag = new Label(BAND);
+        tag.setTooltip(new Tooltip(BAND_TOOLTIP));
 
         Button clear = new Button("×");
         clear.getStyleClass().add("note-band-clear");

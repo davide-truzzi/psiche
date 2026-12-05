@@ -58,19 +58,6 @@ public final class GitIgnore {
 
     /**
      * Brings into Git the files of {@code folder} that the line {@code dropped} of the book's {@code .gitignore} kept
-     * out, but for those the line {@code keptOut} keeps out in its place: the one line, and no other file, of
-     * {@link #track(String, List, Path, List, String)}.
-     *
-     * @return false if {@code .gitignore} already had {@code keptOut} and not {@code dropped}, so nothing was committed
-     * @throws GitCommandException if the commit fails
-     */
-    public boolean track(String dropped, String keptOut, Path folder, String message) {
-
-        return track(dropped, List.of(keptOut), folder, List.of(), message);
-    }
-
-    /**
-     * Brings into Git the files of {@code folder} that the line {@code dropped} of the book's {@code .gitignore} kept
      * out, but for those the lines {@code keptOut} keep out in its place: changes {@code .gitignore} so, and commits it
      * alone with the files of {@code folder} that Git now sees and {@code alongside}, with {@code message}.
      *
