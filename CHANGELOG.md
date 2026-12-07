@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.10.0 Beta (unreleased)
+## 0.10.0 Beta (2026-12-07)
+
+Synchronize notes, Light and System themes, an AppImage that can update itself, and an expired token renewed on its
+own.
 
 ### What is new
 

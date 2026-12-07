@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "it.infog"
-version = "0.9.4-beta"
+version = "0.10.0-beta"
 
 java {
     toolchain {
