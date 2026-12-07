@@ -22,6 +22,9 @@
 - **The AppImage can update itself**: it carries where its newer versions are, and each release has a
   `psiche.AppImage.zsync` beside it, so AppImageUpdate, Gear Lever and similar tools can update it to the latest
   release, downloading only what changed.
+- **An expired token is renewed on its own**: in **Book properties ▸ Remote repository**, type the new token and
+  leave the username empty, and the saved username stays. Test asks for the master password, to read it from the
+  keychain.
 
 ### What is fixed
 
