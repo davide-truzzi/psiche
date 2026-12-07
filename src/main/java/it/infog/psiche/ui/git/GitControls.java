@@ -352,6 +352,19 @@ public final class GitControls extends HBox {
     }
 
     /**
+     * The saved credentials of the book's remote with {@code token} in place of the expired one, read on the Git
+     * thread.
+     *
+     * @throws GitCommandException if the keychain holds no username for the book
+     */
+    public Credentials renewedCredentials(String token) {
+
+        Credentials saved = keychain.credentials(book).orElseThrow(() -> new GitCommandException(
+                "No username is saved for this book: type it with the token."));
+        return new Credentials(saved.username(), token);
+    }
+
+    /**
      * Asks {@code question} of the open book's repository on the Git thread, after the commands clicked before it,
      * and hands the answer to {@code answer}, or what went wrong to {@code failure}, on the FX thread.
      */

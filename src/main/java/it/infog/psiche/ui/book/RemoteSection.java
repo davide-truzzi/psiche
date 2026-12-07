@@ -44,7 +44,8 @@ import java.util.Optional;
 /**
  * The Remote repository section of Book properties, closed unless the book has a remote: its address, an
  * {@code https://} one with a username and a token, or a folder; automatic synchronization; Test, which
- * {@link RemoteTest} runs, and Remove remote.
+ * {@link RemoteTest} runs, and Remove remote. An expired token is renewed by typing the new one alone: the username
+ * stays the saved one.
  * <p>
  * Save waits for a good Test while the remote's fields are changed: editing a field after a good test asks for
  * another. Nothing is changed until Save, when {@link #apply} connects or removes the remote on the Git thread.
@@ -57,7 +58,8 @@ final class RemoteSection {
     private static final String ADDRESS_HINT = "An https:// address, as GitHub or GitLab show it, or a folder.";
     private static final String DRIVE_NOTE = "Choose a folder on another drive than the book's, so one failing disk "
             + "cannot take both copies. Psiche keeps the book in a PsicheRepository folder inside it.";
-    private static final String SAVED = "Saved in the keychain";
+    private static final String SAVED_USERNAME = "Saved in the keychain: leave it empty to keep it";
+    private static final String SAVED_TOKEN = "Saved in the keychain: type a new one to renew it";
     private static final String AUTO_SYNC_ABOUT = "On this device: Synchronize runs as the book opens and closes, "
             + "and after every commit.";
     private static final String REMOVE_ABOUT = "The book stays as it is, and so does the repository, with what was "
@@ -154,8 +156,8 @@ final class RemoteSection {
         addressRow.getStyleClass().add("remote-address");
         HBox.setHgrow(address, Priority.ALWAYS);
 
-        username.setPromptText(savedHttps ? SAVED : "Your account's name on the host");
-        token.setPromptText(savedHttps ? SAVED : "A personal access token that can write");
+        username.setPromptText(savedHttps ? SAVED_USERNAME : "Your account's name on the host");
+        token.setPromptText(savedHttps ? SAVED_TOKEN : "A personal access token that can write");
         Label usernameLabel = new Label("Username");
         Label tokenLabel = new Label("Token");
 
@@ -256,7 +258,10 @@ final class RemoteSection {
             Controls.setShown(result, false);
     }
 
-    /** True if Test can run: an address that may be a remote, and for HTTPS the credentials, typed or saved. */
+    /**
+     * True if Test can run: an address that may be a remote, and for HTTPS the credentials, typed or saved, or a new
+     * token alone for the saved remote, which keeps the saved username.
+     */
     private boolean testable() {
 
         if (testing.get() || removing.get() || RemoteAddresses.problem(address.getText()).isPresent())
@@ -265,10 +270,12 @@ final class RemoteSection {
         if (RemoteAddresses.kind(address.getText()) == RemoteKind.FOLDER)
             return true;
 
-        boolean typed = !username.getText().isBlank() && token.getLength() > 0;
-        boolean savedOnes = username.getText().isBlank() && token.getLength() == 0
-                && saved.filter(address.getText().strip()::equals).isPresent();
-        return typed || savedOnes;
+        boolean typedToken = token.getLength() > 0;
+        if (!username.getText().isBlank())
+            return typedToken;
+
+        boolean savedAddress = saved.filter(address.getText().strip()::equals).isPresent();
+        return savedAddress && (!typedToken || keychain.exists());
     }
 
     private void test() {
@@ -277,8 +284,10 @@ final class RemoteSection {
         Optional<Credentials> typed = target.kind() == RemoteKind.HTTPS && token.getLength() > 0
                 ? Optional.of(new Credentials(username.getText().strip(), token.getText()))
                 : Optional.empty();
-        // The saved token is read from the keychain, which may need unlocking first.
-        if (target.kind() == RemoteKind.HTTPS && typed.isEmpty() && !KeychainDialogs.unlocked(window(), keychain))
+        // The saved token, or the saved username for a new token, is read from the keychain, which may need
+        // unlocking first.
+        boolean readsKeychain = target.kind() == RemoteKind.HTTPS && username.getText().isBlank();
+        if (readsKeychain && !KeychainDialogs.unlocked(window(), keychain))
             return;
 
         int started = edits;
@@ -292,7 +301,7 @@ final class RemoteSection {
 
             tested.set(outcome.accepted());
             testedAddress = target;
-            testedCredentials = typed;
+            testedCredentials = outcome.credentials();
             takesBook = outcome.takesBook();
             show(outcome);
         }, error -> {

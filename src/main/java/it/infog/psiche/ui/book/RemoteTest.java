@@ -44,16 +44,19 @@ final class RemoteTest {
     /**
      * What a Test found, as the author is told.
      *
-     * @param takesBook true if Save brings the repository's book into this empty one
+     * @param takesBook   true if Save brings the repository's book into this empty one
+     * @param credentials the credentials Save keeps: the typed ones, with the saved username if only a new token was
+     *                    typed; none to keep the saved ones
      */
     record Outcome(boolean accepted,
                    String message,
                    Tone tone,
-                   boolean takesBook) {
+                   boolean takesBook,
+                   Optional<Credentials> credentials) {
 
         Outcome(boolean accepted, String message, Tone tone) {
 
-            this(accepted, message, tone, false);
+            this(accepted, message, tone, false, Optional.empty());
         }
     }
 
@@ -78,7 +81,8 @@ final class RemoteTest {
     /**
      * What Test finds at {@code target}, on the Git thread, for the book titled {@code bookTitle} in the form.
      *
-     * @param typed the credentials typed in the form; none to use the saved ones
+     * @param typed the credentials typed in the form, with a blank username if only a new token was typed; none to
+     *              use the saved ones
      */
     Outcome outcome(BookRepository repository, RemoteAddress target, Optional<Credentials> typed,
                     String bookTitle) {
@@ -90,7 +94,10 @@ final class RemoteTest {
         if (refused.isPresent())
             return new Outcome(false, refused.get().problem(), Tone.WRONG);
 
-        Optional<Credentials> credentials = typed.isPresent() ? typed : git.savedCredentials(target.kind());
+        Optional<Credentials> toSave = typed.map(given -> given.username().isBlank()
+                ? git.renewedCredentials(given.token())
+                : given);
+        Optional<Credentials> credentials = toSave.or(() -> git.savedCredentials(target.kind()));
         // An empty book may take the repository's, if it has the same title.
         Optional<String> emptyBookTitle = BookFolder.open(book).chapters().isEmpty() ? Optional.of(bookTitle)
                 : Optional.empty();
@@ -102,6 +109,6 @@ final class RemoteTest {
         boolean takes = state == RemoteState.HOLDS_BOOK;
         boolean newer = takes || state == RemoteState.AHEAD || state == RemoteState.DIVERGED;
         return new Outcome(true, sameDrive ? state.message() + " " + SAME_DRIVE : state.message(),
-                sameDrive || newer ? Tone.NOTE : Tone.OK, takes);
+                sameDrive || newer ? Tone.NOTE : Tone.OK, takes, toSave);
     }
 }
