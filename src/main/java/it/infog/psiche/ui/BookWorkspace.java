@@ -18,6 +18,7 @@ import it.infog.psiche.ui.chapters.ChapterEditor;
 import it.infog.psiche.ui.chapters.UnsavedChanges;
 import it.infog.psiche.ui.common.Animations;
 import it.infog.psiche.ui.common.Dialogs;
+import it.infog.psiche.ui.common.KeptShareSplit;
 import it.infog.psiche.ui.common.KeptSizeSplit;
 import it.infog.psiche.ui.common.Logo;
 import it.infog.psiche.ui.common.StatusBar;
@@ -246,11 +247,12 @@ public final class BookWorkspace extends BorderPane implements AutoCloseable {
         return split;
     }
 
+    /** The chapter beside its tabs, the divider between them where the author last left it. */
     private Node pages() {
 
-        SplitPane pages = new SplitPane(chapterEditor.node(), chapterTabs);
+        SplitPane pages = KeptShareSplit.of(chapterEditor.node(), chapterTabs, settings.pagesDivider(),
+                settings::savePagesDivider);
         pages.getStyleClass().add("pages");
-        pages.setDividerPositions(0.5);
 
         return pages;
     }

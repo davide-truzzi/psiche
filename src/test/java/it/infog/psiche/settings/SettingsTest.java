@@ -152,6 +152,19 @@ class SettingsTest {
     }
 
     @Test
+    void theEditorKeepsTheShareOfTheWidthTheAuthorDraggedItTo() throws IOException {
+        assertThat(settings().pagesDivider()).isEqualTo(0.5);
+
+        settings().savePagesDivider(0.61234);
+
+        assertThat(settings().pagesDivider()).isEqualTo(0.612);
+        Files.writeString(folder().path().resolve(Settings.FILE), "pages.divider=1.4\n");
+        assertThat(settings().pagesDivider()).isEqualTo(0.5);
+        Files.writeString(folder().path().resolve(Settings.FILE), "pages.divider=half\n");
+        assertThat(settings().pagesDivider()).isEqualTo(0.5);
+    }
+
+    @Test
     void aDamagedFileReadsAsNoSettings() throws IOException {
         Files.createDirectories(folder().path());
         Files.writeString(folder().path().resolve(Settings.FILE), "recent.1=\\u00zz broken escape\n");

@@ -74,6 +74,9 @@ public final class Settings {
     private static final String SIDEBAR_WIDTH = "sidebar.width";
     // The chapter list's width until the author drags it.
     private static final double DEFAULT_SIDEBAR_WIDTH = 230;
+    private static final String PAGES_DIVIDER = "pages.divider";
+    // The editor's share of the width beside the tabs until the author drags the divider: half.
+    private static final double DEFAULT_PAGES_DIVIDER = 0.5;
     private static final String WEB_VIEW_FOLDER = "webview";
     private static final String OWN_WORDS_FILE = "words.txt";
 
@@ -259,6 +262,18 @@ public final class Settings {
         saveSize(SIDEBAR_WIDTH, width);
     }
 
+    /** The editor's share of the width it splits with the tabs, from 0 to 1, as the author last dragged it. */
+    public double pagesDivider() {
+
+        return stored(PAGES_DIVIDER).filter(share -> share > 0 && share < 1).orElse(DEFAULT_PAGES_DIVIDER);
+    }
+
+    /** Remembers the editor's share of the width it splits with the tabs. */
+    public void savePagesDivider(double share) {
+
+        update(settings -> settings.setProperty(PAGES_DIVIDER, String.format(Locale.ROOT, "%.3f", share)));
+    }
+
     /** The tab shown beside the chapter each time a book opens; the preview until the author pins another. */
     public ChapterTab openingTab() {
 
@@ -292,11 +307,17 @@ public final class Settings {
     /** A part's size, in pixels, stored under {@code key}; {@code fallback} if none is stored or it cannot be read. */
     private double size(String key, double fallback) {
 
+        return stored(key).filter(size -> size > 0).orElse(fallback);
+    }
+
+    /** The finite number stored under {@code key}; empty if none is stored or it cannot be read. */
+    private Optional<Double> stored(String key) {
+
         try {
-            double size = Double.parseDouble(read().getProperty(key, "").strip());
-            return Double.isFinite(size) && size > 0 ? size : fallback;
+            double number = Double.parseDouble(read().getProperty(key, "").strip());
+            return Double.isFinite(number) ? Optional.of(number) : Optional.empty();
         } catch (NumberFormatException e) {
-            return fallback;
+            return Optional.empty();
         }
     }
 
