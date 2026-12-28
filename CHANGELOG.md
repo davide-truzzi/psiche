@@ -1,6 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.10.1 Beta (2026-12-28)
+
+Book properties in tabs, the divider beside the chapter where it was left, and two fixes against changes by accident.
+
+### What is new
+
+- **Book properties in tabs**: **Book**, **Notes** and **Remote repository** each have a tab, as in Preferences, so
+  the window stays short with the remote's fields shown.
+- **The divider between the chapter and its tabs stays where it was left**: drag it, and Psiche opens with it there
+  again, keeping the same share of the width at any window size.
 
 ### What is fixed
 
