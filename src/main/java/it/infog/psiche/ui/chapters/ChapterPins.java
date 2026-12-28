@@ -70,9 +70,10 @@ final class ChapterPins implements NotePinning {
     // The Notes tab's pinning
 
     @Override
-    public boolean isPinned(String id) {
+    public OptionalInt pinnedParagraph(String id) {
 
-        return marks.pins().containsKey(id);
+        NotePin pin = marks.pins().get(id);
+        return pin == null ? OptionalInt.empty() : OptionalInt.of(pin.paragraph() + 1);
     }
 
     @Override

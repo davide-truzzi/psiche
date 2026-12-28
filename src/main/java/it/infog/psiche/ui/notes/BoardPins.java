@@ -13,6 +13,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.input.KeyEvent;
 
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -26,6 +27,13 @@ public final class BoardPins implements NotePinActions {
     private static final String UNPINNED = "Note unpinned";
     private static final String TAKEN = "This paragraph has a pinned note";
     private static final String TAKEN_TEXT = "This paragraph has the note \"%s\" pinned. Pin this one instead?";
+    private static final String ALREADY_HERE = "Note already pinned to this paragraph";
+    private static final String ELSEWHERE = "This note is already pinned";
+    private static final String ELSEWHERE_TEXT =
+            "This note is pinned to paragraph %d. Pin it to this paragraph instead?";
+    private static final String ELSEWHERE_TAKEN_TEXT =
+            "This note is pinned to paragraph %d, and this paragraph has the note \"%s\" pinned. "
+                    + "Pin this one here instead?";
 
     private final NoteBoard board;
     private final BoardViewport viewport;
@@ -130,8 +138,13 @@ public final class BoardPins implements NotePinActions {
     @Override
     public void pinHere(NoteCard card) {
 
-        Optional<String> other = pinning.pinnedHere().filter(id -> !id.equals(card.id()));
-        if (other.isPresent() && !replaces(other.get()))
+        Optional<String> here = pinning.pinnedHere();
+        if (here.filter(card.id()::equals).isPresent()) {
+            statusBar.info(ALREADY_HERE);
+            return;
+        }
+
+        if (!confirmed(pinning.pinnedParagraph(card.id()), here.map(this::name)))
             return;
 
         pinning.pinHere(card.id()).ifPresent(paragraph -> statusBar.info(PINNED.formatted(paragraph)));
@@ -162,12 +175,32 @@ public final class BoardPins implements NotePinActions {
         return board.cards().stream().filter(card -> card.id().equals(id)).findFirst();
     }
 
-    /** True if the author chooses to pin the note instead of {@code other}, pinned to the paragraph now. */
-    private boolean replaces(String other) {
+    /** How the note is named in a question: its first line. */
+    private String name(String id) {
 
-        String name = card(other).map(NoteCard::text).map(NotePinning::label).orElse(NotePinning.label(""));
+        return card(id).map(NoteCard::text).map(NotePinning::label).orElse(NotePinning.label(""));
+    }
+
+    /**
+     * True if the note may go to the caret's paragraph: at once if it is pinned nowhere and no other note is pinned
+     * there, otherwise if the author answers Pin, told of its paragraph {@code pinned} and of {@code other}, by name.
+     */
+    private boolean confirmed(OptionalInt pinned, Optional<String> other) {
+
+        if (pinned.isEmpty())
+            return other.isEmpty() || asks(TAKEN, TAKEN_TEXT.formatted(other.get()));
+
+        int paragraph = pinned.getAsInt();
+        String question = other.map(name -> ELSEWHERE_TAKEN_TEXT.formatted(paragraph, name))
+                .orElse(ELSEWHERE_TEXT.formatted(paragraph));
+        return asks(ELSEWHERE, question);
+    }
+
+    /** True if the author answers Pin to {@code question}. */
+    private boolean asks(String header, String question) {
+
         ButtonType pin = new ButtonType("Pin", ButtonData.OK_DONE);
-        return Dialogs.choose(board.getScene().getWindow(), TAKEN, TAKEN_TEXT.formatted(name), pin, ButtonType.CANCEL)
+        return Dialogs.choose(board.getScene().getWindow(), header, question, pin, ButtonType.CANCEL)
                 .filter(pin::equals).isPresent();
     }
 

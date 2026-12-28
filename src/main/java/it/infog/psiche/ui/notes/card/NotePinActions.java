@@ -11,7 +11,10 @@ public interface NotePinActions {
 
     boolean isPinned(NoteCard card);
 
-    /** Pins the note to the caret's paragraph, asking first if another note is pinned there. */
+    /**
+     * Pins the note to the caret's paragraph, asking first if the note is pinned to another paragraph or another note
+     * is pinned there; only says so if the note is pinned there already.
+     */
     void pinHere(NoteCard card);
 
     /** Shows the note's paragraph in the editor, with the caret on it. */

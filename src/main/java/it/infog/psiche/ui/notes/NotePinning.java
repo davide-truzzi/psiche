@@ -17,7 +17,13 @@ public interface NotePinning {
     }
 
     /** True if the note is pinned to a paragraph of the open chapter. */
-    boolean isPinned(String id);
+    default boolean isPinned(String id) {
+
+        return pinnedParagraph(id).isPresent();
+    }
+
+    /** The paragraph the note is pinned to, counted from 1; empty if it is not pinned. */
+    OptionalInt pinnedParagraph(String id);
 
     /** True if the caret is on a paragraph that can hold a pin: one that is not blank. */
     boolean canPinHere();
