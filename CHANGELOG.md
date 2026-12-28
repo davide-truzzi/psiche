@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### What is fixed
+
+- **No more typing over the text by accident**: the Insert key no longer switches the editor to overwriting, where
+  each letter typed replaces the one after the caret. It was easy to press without meaning to, as numpad 0 does with
+  Num Lock off, and nothing showed it was on. To have the key back, tick **Preferences ▸ Editor ▸ Insert key**; with
+  it off, Insert still switches overwriting off.
+- **A pinned note is not moved without asking**: **Pin to current paragraph**, in a note's right-click menu, now
+  says first that the note is already pinned, and to which paragraph, before it takes the pin away from there. If
+  the note is pinned to the caret's paragraph already, the status bar says so and nothing changes.
+
 ## 0.10.0 Beta (2026-12-07)
 
 Synchronize notes, Light and System themes, an AppImage that can update itself, and an expired token renewed on its
