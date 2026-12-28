@@ -294,6 +294,7 @@ public final class BookWorkspace extends BorderPane implements AutoCloseable {
         preview.setFontSize(preferences.previewFontSize());
         chapterEditor.setFontSize(preferences.editorFontSize());
         chapterEditor.setLineNumbersAlways(preferences.alwaysShowLineNumbers());
+        chapterEditor.setInsertOverwrites(preferences.insertKeyOverwrites());
         chapterEditor.setSpelling(preferences.checkSpelling(), preferences.strictSpelling());
         chapterEditor.setHighlightRepetitions(preferences.highlightRepetitions());
         chapterEditor.setEditorMode(preferences.editorMode());

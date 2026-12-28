@@ -92,6 +92,7 @@ public final class PreferencesDialog {
         strictSpelling.disableProperty().bind(checkSpelling.selectedProperty().not());
         CheckBox highlightRepetitions = new CheckBox("Highlight repetitions");
         CheckBox lineNumbers = new CheckBox("Always show line numbers");
+        CheckBox insertOverwrites = new CheckBox("Insert key switches to overwrite");
         LanguageChoice language = new LanguageChoice(preferences.newBookLanguage());
         TextField author = new TextField();
         author.setPromptText("Your name, as it goes on the cover");
@@ -113,6 +114,7 @@ public final class PreferencesDialog {
             highlightRepetitions.setSelected(shown.highlightRepetitions());
             editorMode.setValue(shown.editorMode());
             lineNumbers.setSelected(shown.alwaysShowLineNumbers());
+            insertOverwrites.setSelected(shown.insertKeyOverwrites());
             windowTheme.setValue(shown.windowTheme());
         };
         fill.accept(preferences);
@@ -122,6 +124,8 @@ public final class PreferencesDialog {
         Label spellingHint = Controls.hint("In the languages Psiche has a dictionary for.");
         Label strictHint = Controls.hint("Also checks the words with a capital, as names have.");
         Label lineNumbersHint = Controls.hint("Otherwise, hold Alt to see them (Option on macOS).");
+        Label insertHint = Controls.hint("Typing then replaces the letters after the caret, until Insert is pressed "
+                + "again. Off, the key does nothing.");
         Label repetitionsHint = Controls.hint("Shows where the selected word, or the one being written, comes back.");
         Label newBooksHint = Controls.hint("A book's own language and authors are in Book properties.");
         Label windowThemeHint = Controls.hint("System follows your desktop's light or dark setting. High contrast "
@@ -161,6 +165,8 @@ public final class PreferencesDialog {
         editor.add(strictHint, 1, 8);
         editor.addRow(9, new Label("Repetitions"), highlightRepetitions);
         editor.add(repetitionsHint, 1, 10);
+        editor.addRow(11, new Label("Insert key"), insertOverwrites);
+        editor.add(insertHint, 1, 12);
 
         //preview
         GridPane preview = new GridPane();
@@ -187,7 +193,7 @@ public final class PreferencesDialog {
                 language.getValue().toLanguageTag(), author.getText().strip(), theme.getValue(),
                 editorFontSize.getValue(), previewFontSize.getValue(), checkSpelling.isSelected(),
                 strictSpelling.isSelected(), highlightRepetitions.isSelected(), editorMode.getValue(),
-                lineNumbers.isSelected(), windowTheme.getValue());
+                lineNumbers.isSelected(), insertOverwrites.isSelected(), windowTheme.getValue());
 
         // Apply and Revert, unlike the dialog's other buttons, leave it open: it takes the window's stylesheets again,
         // so it shows the window theme applied.

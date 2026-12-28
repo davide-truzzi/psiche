@@ -124,6 +124,8 @@ public final class ChapterEditor {
     public void layOutAfterRestyle() { manuscript.layOutAfterRestyle(); }
     /** Shows the line numbers in the margin all the time, as Preferences asks, or only while Alt is held. */
     public void setLineNumbersAlways(boolean always) { manuscript.setLineNumbersAlways(always); }
+    /** Lets the Insert key switch the text to overwriting, as Preferences asks, or leaves the key without effect. */
+    public void setInsertOverwrites(boolean allowed) { manuscript.setInsertOverwrites(allowed); }
     /**
      * Turns spell checking on or off, as Preferences asks, and with it on, checks the words with a capital letter too,
      * which names have, if {@code strict}.

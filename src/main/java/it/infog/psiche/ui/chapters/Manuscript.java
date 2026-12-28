@@ -281,6 +281,9 @@ final class Manuscript {
         showLineNumbers();
     }
 
+    /** Lets the Insert key switch the text to overwriting, as Preferences asks, or leaves the key without effect. */
+    void setInsertOverwrites(boolean allowed) { area.setOverwriteAllowed(allowed); }
+
     /** Shows the line numbers while {@code asked}, as the Go to line bar does while it shows, besides other times. */
     void askLineNumbers(boolean asked) {
 

@@ -7,6 +7,9 @@ import it.infog.psiche.markdown.model.TextRange;
 import javafx.scene.control.IndexRange;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -30,8 +33,13 @@ import java.util.function.Supplier;
  * puts it there at once, as the button goes down. An edit that removes a block may take parts of it elsewhere too,
  * as a footnote's reference takes its note: see {@link #setWidening}. Every edit ends in {@link #replace}, but
  * moving the selection by dragging it; the app's own edits, and Undo and Redo, go through {@link #freely}.
+ * <p>
+ * The Insert key switches RichTextFX's overwriting on only if Preferences allow it: see {@link #setOverwriteAllowed}.
  */
 final class PlainTextArea extends StyleClassedTextArea {
+
+    // Insert alone, which RichTextFX takes to switch overwriting on and off.
+    private static final KeyCombination INSERT = new KeyCodeCombination(KeyCode.INSERT);
 
     private Supplier<List<TextRange>> blocks = List::of;
     private Supplier<List<TextRange>> lineBlocks = List::of;
@@ -42,10 +50,17 @@ final class PlainTextArea extends StyleClassedTextArea {
     private boolean free;
     // Where the caret was before the key being handled, to tell which way it moved.
     private int caretBeforeKey;
+    // True if Preferences let the Insert key switch overwriting on.
+    private boolean overwriteAllowed;
 
     PlainTextArea() {
 
         addEventFilter(KeyEvent.KEY_PRESSED, event -> caretBeforeKey = getCaretPosition());
+        // Insert, without the preference, can only switch overwriting off.
+        addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (INSERT.match(event) && !overwriteAllowed && !isOverwriteMode())
+                event.consume();
+        });
         addEventFilter(MouseEvent.MOUSE_PRESSED, this::mousePressed);
         // Handlers, which run after the area's own have moved the caret.
         addEventHandler(KeyEvent.KEY_PRESSED, event -> snapCaret(caret ->
@@ -90,6 +105,18 @@ final class PlainTextArea extends StyleClassedTextArea {
 
         this.copying = copying;
         this.pasting = pasting;
+    }
+
+    /**
+     * Lets the Insert key switch overwriting on and off, where typing replaces the character after the caret, or only
+     * off, as it is switched off at once, so a key pressed by mistake cannot start it.
+     */
+    void setOverwriteAllowed(boolean allowed) {
+
+        overwriteAllowed = allowed;
+        // RichTextFX's own Insert key is the only way to switch overwriting off.
+        if (!allowed && isOverwriteMode())
+            fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.INSERT, false, false, false, false));
     }
 
     /** True while an edit of the app's own runs, as a chapter's text shown, a formatting or an Undo. */
