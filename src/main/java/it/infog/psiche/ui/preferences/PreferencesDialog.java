@@ -12,7 +12,6 @@ import it.infog.psiche.ui.common.LanguageChoice;
 import it.infog.psiche.ui.git.KeychainDialogs;
 
 import javafx.event.ActionEvent;
-import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonBar.ButtonData;
@@ -21,12 +20,9 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
-import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
 import java.util.List;
@@ -178,16 +174,13 @@ public final class PreferencesDialog {
         keychainRows.addRow(0, new Label("Master password"), changePassword);
         keychainRows.add(keychainHint, 1, 1);
 
-        TabPane tabs = new TabPane(
-                tab("General", Controls.fieldset("Appearance", appearance, LABEL_WIDTH),
+        dialog.getDialogPane().setContent(Controls.formTabs(
+                Controls.formTab("General", Controls.fieldset("Appearance", appearance, LABEL_WIDTH),
                         Controls.fieldset("Startup", startup, LABEL_WIDTH),
                         Controls.fieldset("New book defaults", newBooks, LABEL_WIDTH)),
-                tab("Editor", Controls.fieldset("Editor", editor, LABEL_WIDTH)),
-                tab("Preview", Controls.fieldset("Preview", preview, LABEL_WIDTH)),
-                tab("Advanced", Controls.fieldset("Keychain", keychainRows, LABEL_WIDTH)));
-        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        tabs.getStyleClass().add("preferences-tabs");
-        dialog.getDialogPane().setContent(tabs);
+                Controls.formTab("Editor", Controls.fieldset("Editor", editor, LABEL_WIDTH)),
+                Controls.formTab("Preview", Controls.fieldset("Preview", preview, LABEL_WIDTH)),
+                Controls.formTab("Advanced", Controls.fieldset("Keychain", keychainRows, LABEL_WIDTH))));
 
         Supplier<Preferences> chosen = () -> new Preferences(reopen.isSelected(),
                 language.getValue().toLanguageTag(), author.getText().strip(), theme.getValue(),
@@ -229,7 +222,6 @@ public final class PreferencesDialog {
             undoApplied.run();
     }
 
-    /** A tab of the form, its groups one under the other, at the top however tall the tallest tab makes it. */
     /** A button at the bar's left, sized to its own text so Cancel and Save keep theirs. */
     private static Button leftButton(Dialog<ButtonType> dialog, ButtonType type) {
 
@@ -237,12 +229,5 @@ public final class PreferencesDialog {
         ButtonBar.setButtonUniformSize(button, false);
 
         return button;
-    }
-
-    private static Tab tab(String name, Node... groups) {
-
-        VBox form = new VBox(groups);
-        form.getStyleClass().add("preferences-form");
-        return new Tab(name, form);
     }
 }

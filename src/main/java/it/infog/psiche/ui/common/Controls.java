@@ -7,6 +7,8 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.Clipboard;
 import javafx.scene.layout.ColumnConstraints;
@@ -15,6 +17,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
 import java.util.List;
@@ -31,6 +34,27 @@ public final class Controls {
 
         node.setVisible(shown);
         node.setManaged(shown);
+    }
+
+    /**
+     * The tabs of a form too tall to show all its groups one under the other, as Preferences and Book properties: drawn
+     * as the chapter's tabs, and never closed. A dialog showing them lays itself out before it shows, or it can open
+     * sized to its header and buttons alone.
+     */
+    public static TabPane formTabs(Tab... tabs) {
+
+        TabPane pane = new TabPane(tabs);
+        pane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        pane.getStyleClass().add("form-tabs");
+        return pane;
+    }
+
+    /** A tab of a form, its groups one under the other, at the top however tall the tallest tab makes it. */
+    public static Tab formTab(String name, Node... groups) {
+
+        VBox form = new VBox(groups);
+        form.getStyleClass().add("form-tab");
+        return new Tab(name, form);
     }
 
     /** A generic button */

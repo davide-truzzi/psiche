@@ -29,7 +29,6 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
-import javafx.scene.control.TitledPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -42,7 +41,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 
 /**
- * The Remote repository section of Book properties, closed unless the book has a remote: its address, an
+ * The Remote repository tab of Book properties: its address, an
  * {@code https://} one with a username and a token, or a folder; automatic synchronization; Test, which
  * {@link RemoteTest} runs, and Remove remote. An expired token is renewed by typing the new one alone: the username
  * stays the saved one.
@@ -146,8 +145,8 @@ final class RemoteSection {
         return autoSync.isSelected() && !removing.get() && !address.getText().isBlank();
     }
 
-    /** The section, closed unless the book has a remote. */
-    TitledPane node() {
+    /** The tab's content, disabled for a book without Git. */
+    VBox node() {
 
         //fields
         address.setPromptText("https://github.com/you/book.git");
@@ -202,13 +201,7 @@ final class RemoteSection {
 
         VBox content = new VBox(about, form, driveNote, autoSyncBox, buttons, result);
         content.getStyleClass().add("remote-section-content");
-        TitledPane section = new TitledPane("Remote repository", content);
-        section.getStyleClass().add("remote-section");
-        section.setExpanded(saved.isPresent());
-        // At once, so the window fits the section's height, not a height on the way to it.
-        section.setAnimated(false);
-        section.setDisable(!inGit);
-        section.expandedProperty().addListener((obs, was, expanded) -> fit());
+        content.setDisable(!inGit);
 
         //fields shown as the address is of one kind or the other
         Runnable showFields = () -> {
@@ -225,7 +218,7 @@ final class RemoteSection {
         showFields.run();
         Controls.setShown(result, false);
 
-        return section;
+        return content;
     }
 
     /**
@@ -361,7 +354,7 @@ final class RemoteSection {
     }
 
     /**
-     * Fits the form's window to the section, opened, closed, or with more or fewer fields and texts. The form's
+     * Fits the form's window to the tab, with more or fewer fields and texts. The form's
      * height is taken at its width and set as its own: measured without one, as {@code sizeToScene} does, wrapped
      * texts count as one line and the window comes out short.
      */

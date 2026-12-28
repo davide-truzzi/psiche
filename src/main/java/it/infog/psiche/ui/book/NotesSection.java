@@ -8,15 +8,14 @@ import javafx.scene.control.ButtonBar.ButtonData;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.TitledPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
 /**
- * The Notes section of Book properties: Synchronize notes, which puts the book's notes into Git, with a warning about
+ * The Notes tab of Book properties: Synchronize notes, which puts the book's notes into Git, with a warning about
  * what that costs. Once saved it cannot be undone, so the box then stays ticked and disabled; turning it on asks the
- * author to confirm. Disabled, as the Remote repository section is, for a book without Git.
+ * author to confirm. Disabled, as the Remote repository tab's content is, for a book without Git.
  */
 final class NotesSection {
 
@@ -70,7 +69,8 @@ final class NotesSection {
                 .isPresent();
     }
 
-    TitledPane node() {
+    /** The tab's content. */
+    VBox node() {
 
         Label about = Controls.hint(synchronizedAlready ? SYNCHRONIZED : WARNING);
         about.setWrapText(true);
@@ -80,10 +80,7 @@ final class NotesSection {
 
         VBox content = new VBox(synchronize, about);
         content.getStyleClass().add("notes-section-content");
-        TitledPane section = new TitledPane("Notes", content);
-        section.getStyleClass().add("notes-section");
-        section.setCollapsible(false);
-        section.setDisable(!inGit);
-        return section;
+        content.setDisable(!inGit);
+        return content;
     }
 }

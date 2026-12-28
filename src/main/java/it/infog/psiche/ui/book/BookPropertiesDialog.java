@@ -31,8 +31,9 @@ import java.time.Year;
 import java.util.Optional;
 
 /**
- * A form for the book's properties and its cover, everything an ebook of the book needs besides the chapters, and,
- * under them, whether its notes are synchronized and its remote repository.
+ * A form for the book's properties and its cover, everything an ebook of the book needs besides the chapters, in the
+ * Book tab; whether its notes are synchronized, in the Notes tab; and its remote repository, in the Remote repository
+ * tab, so the form stays short with the remote's fields shown.
  */
 public final class BookPropertiesDialog {
 
@@ -59,8 +60,8 @@ public final class BookPropertiesDialog {
      * Shows the form filled in with {@code properties} and waits for the author.
      *
      * @param cover  the book's cover, if it has one
-     * @param notes  the Notes section, with Synchronize notes, applied by the caller once the form is saved
-     * @param remote the Remote repository section, applied by the caller once the form is saved
+     * @param notes  the Notes tab, with Synchronize notes, applied by the caller once the form is saved
+     * @param remote the Remote repository tab, applied by the caller once the form is saved
      * @return empty if the author cancels
      */
     static Optional<Edit> show(Window owner, BookProperties properties, Optional<Path> cover, NotesSection notes,
@@ -105,8 +106,13 @@ public final class BookPropertiesDialog {
 
         HBox book = new HBox(form, coverPicker.node());
         book.getStyleClass().add("book-properties-content");
-        dialog.getDialogPane().setContent(new VBox(book, notes.node(), remote.node()));
+        dialog.getDialogPane().setContent(Controls.formTabs(Controls.formTab("Book", book),
+                Controls.formTab("Notes", notes.node()), Controls.formTab("Remote repository", remote.node())));
         dialog.setOnShown(event -> title.requestFocus());
+
+        // The tabs count their content in their height only once styled and laid out, as in Preferences.
+        dialog.getDialogPane().applyCss();
+        dialog.getDialogPane().layout();
 
         if (dialog.showAndWait().filter(SAVE::equals).isEmpty())
             return Optional.empty();

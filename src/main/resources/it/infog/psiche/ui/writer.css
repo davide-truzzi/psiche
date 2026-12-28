@@ -701,7 +701,7 @@
 /* Preview and history tabs */
 
 .chapter-tabs,
-.preferences-tabs {
+.form-tabs {
     -fx-background-color: transparent;
 }
 
@@ -710,17 +710,17 @@
 }
 
 .chapter-tabs > .tab-header-area > .tab-header-background,
-.preferences-tabs > .tab-header-area > .tab-header-background {
+.form-tabs > .tab-header-area > .tab-header-background {
     -fx-background-color: transparent;
 }
 
 .chapter-tabs > .tab-content-area,
-.preferences-tabs > .tab-content-area {
+.form-tabs > .tab-content-area {
     -fx-background-color: transparent;
 }
 
 .chapter-tabs .tab,
-.preferences-tabs .tab {
+.form-tabs .tab {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-padding: 4 14;
@@ -730,24 +730,24 @@
 }
 
 .chapter-tabs .tab:selected,
-.preferences-tabs .tab:selected {
+.form-tabs .tab:selected {
     -fx-border-color: transparent transparent -red-pencil transparent;
 }
 
 .chapter-tabs .tab .tab-label,
-.preferences-tabs .tab .tab-label {
+.form-tabs .tab .tab-label {
     -fx-text-fill: -graphite;
 }
 
 .chapter-tabs .tab:hover .tab-label,
 .chapter-tabs .tab:selected .tab-label,
-.preferences-tabs .tab:hover .tab-label,
-.preferences-tabs .tab:selected .tab-label {
+.form-tabs .tab:hover .tab-label,
+.form-tabs .tab:selected .tab-label {
     -fx-text-fill: -paper;
 }
 
 .chapter-tabs .tab:selected .focus-indicator,
-.preferences-tabs .tab:selected .focus-indicator {
+.form-tabs .tab:selected .focus-indicator {
     -fx-border-color: transparent;
 }
 
@@ -1031,7 +1031,6 @@
 
 .book-properties-content {
     -fx-spacing: 28;
-    -fx-padding: 16 20 4 20;
 }
 
 .book-form {
@@ -1175,48 +1174,19 @@
     -fx-text-alignment: center;
 }
 
-/* Preferences: three tabs, drawn as the chapter's tabs, each its groups one under the other. */
+/* The tabs of Preferences and Book properties, drawn as the chapter's tabs, each its groups one under the other. */
 
-.preferences-tabs > .tab-header-area {
+.form-tabs > .tab-header-area {
     -fx-padding: 12 20 0 20;
 }
 
-.preferences-form {
+.form-tab {
     -fx-padding: 16 20 4 20;
     -fx-spacing: 18;
 }
 
-/* Book properties' Remote repository section: closed under the book's fields until the author opens it, a line
-   above its title instead of a box; a Test's result in sage when good, amber with something to know, and attention
-   orange when refused. The Notes section above it looks the same, always open. */
-.remote-section,
-.notes-section {
-    -fx-padding: 8 20 4 20;
-}
-
-.remote-section > .title,
-.notes-section > .title {
-    -fx-background-color: transparent;
-    -fx-border-color: -desk-edge transparent transparent transparent;
-    -fx-padding: 10 0 6 0;
-}
-
-.remote-section > .title > .text,
-.notes-section > .title > .text {
-    -fx-fill: -paper-dim;
-}
-
-.remote-section > .title > .arrow-button > .arrow {
-    -fx-background-color: -paper-dim;
-}
-
-.remote-section > .content,
-.notes-section > .content {
-    -fx-background-color: transparent;
-    -fx-border-color: transparent;
-    -fx-padding: 4 0 0 0;
-}
-
+/* Book properties' Notes and Remote repository tabs: a Test's result in sage when good, amber with something to
+   know, and attention orange when refused. */
 .remote-section-content,
 .notes-section-content {
     -fx-spacing: 12;
@@ -1274,7 +1244,7 @@
     -fx-translate-y: -8;
 }
 
-.preferences-form .check-box {
+.form-tab .check-box {
     -fx-text-fill: -paper;
 }
 
